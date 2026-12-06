@@ -210,6 +210,16 @@ export function OrderTrackingView({ initialOrder, token, locale }: OrderTracking
 
   const currentStepIndex = statusOrderIndex[order.status] ?? 0;
   const isCancelled = order.status === 'CANCELLED';
+  const isCompleted = order.status === 'COMPLETED';
+  const progressPercent = steps.length > 1
+    ? Math.min(100, Math.max(0, (currentStepIndex / (steps.length - 1)) * 100))
+    : 0;
+
+  const formatScheduledDate = (dateStr?: string | null) => {
+    if (!dateStr) return '';
+    const parts = dateStr.split('-');
+    return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : dateStr;
+  };
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 pb-32 sm:pb-16">
@@ -291,48 +301,75 @@ export function OrderTrackingView({ initialOrder, token, locale }: OrderTracking
           </div>
         ) : (
           /* Live Status Timeline Stepper */
-          <div className="py-2">
-            
-            {/* Desktop Stepper */}
-            <div className="hidden md:grid grid-cols-5 gap-2 relative">
-              {steps.map((s, idx) => {
-                const isDone = idx < currentStepIndex;
-                const isCurrent = idx === currentStepIndex;
+          <div className="py-2 space-y-5">
+            {isCompleted && (
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#2D4610]/10 via-[#C5A562]/15 to-[#2D4610]/10 dark:from-[#2D4610]/35 dark:to-[#19280B] border border-[#C5A562]/55 flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-[#2D4610] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                  <Sparkles className="w-5 h-5 text-[#DFC17B]" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#2D4610] dark:text-[#FFFDF7]">
+                    {isRu ? 'Заказ успешно вручён!' : 'Buyurtma muvaffaqiyatli topshirildi!'}
+                  </h3>
+                  <p className="text-xs text-[#425238] dark:text-[#C2D0C4] mt-0.5">
+                    {isRu ? 'Спасибо за выбор Mo‘jiza 777. Приятного аппетита!' : 'Mo‘jiza 777 ni tanlaganingiz uchun rahmat. Yoqimli ishtaha!'}
+                  </p>
+                </div>
+              </div>
+            )}
 
-                return (
-                  <div key={s.key} className="flex flex-col items-center text-center relative z-10">
-                    <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${
-                        isDone
-                          ? 'bg-[#244B2B] dark:bg-[#253A2B] text-white shadow-sm border border-transparent dark:border-[#3A5640]'
-                          : isCurrent
-                          ? 'bg-[#D4AF37] text-[#0F1712] ring-4 ring-[#D4AF37]/30 scale-110 shadow-lg font-bold animate-pulse'
-                          : 'bg-[#F4EFE6] dark:bg-[#141F17] text-[#8C9B90] dark:text-[#889B8C] border dark:border-[#28392B]'
-                      }`}
-                    >
-                      {s.icon}
+            {/* Desktop Stepper (5 yoki 6 ustun bitta tekis qatorda + progress chizig'i) */}
+            <div className="hidden md:block relative">
+              <div
+                aria-hidden="true"
+                className="absolute top-6 left-[8%] right-[8%] h-0.5 bg-[#E9E5DD] dark:bg-[#28392B] z-0"
+              >
+                <div
+                  className="h-full bg-gradient-to-r from-[#2D4610] to-[#C5A562] transition-all duration-500"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+
+              <div className={`grid ${steps.length === 6 ? 'grid-cols-6' : 'grid-cols-5'} gap-2 relative`}>
+                {steps.map((s, idx) => {
+                  const isDone = isCompleted ? idx <= currentStepIndex : idx < currentStepIndex;
+                  const isCurrent = !isCompleted && idx === currentStepIndex;
+
+                  return (
+                    <div key={s.key} className="flex flex-col items-center text-center relative z-10">
+                      <div
+                        className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${
+                          isDone
+                            ? 'bg-[#2D4610] dark:bg-[#2D4610] text-white shadow-sm border border-[#C5A562]/45'
+                            : isCurrent
+                            ? 'bg-[#C5A562] text-[#0F1712] ring-4 ring-[#C5A562]/30 scale-110 shadow-lg font-bold animate-pulse'
+                            : 'bg-[#FFF5E1] dark:bg-[#141F17] text-[#8C9B90] dark:text-[#889B8C] border border-[#EFE5D0] dark:border-[#28392B]'
+                        }`}
+                      >
+                        {s.icon}
+                      </div>
+
+                      <span
+                        className={`text-xs font-bold mt-3 ${
+                          isCurrent ? 'text-[#2D4610] dark:text-[#E5C358]' : isDone ? 'text-[#1C261E] dark:text-[#F5F2EA]' : 'text-[#8C9B90] dark:text-[#889B8C]'
+                        }`}
+                      >
+                        {s.label}
+                      </span>
+                      <span className="text-[10px] text-[#596B5E] dark:text-[#A6B7AA] mt-0.5 max-w-[125px] leading-tight">
+                        {s.desc}
+                      </span>
                     </div>
-
-                    <span
-                      className={`text-xs font-bold mt-3 ${
-                        isCurrent ? 'text-[#244B2B] dark:text-[#E5C358]' : isDone ? 'text-[#1C261E] dark:text-[#F5F2EA]' : 'text-[#8C9B90] dark:text-[#889B8C]'
-                      }`}
-                    >
-                      {s.label}
-                    </span>
-                    <span className="text-[10px] text-[#596B5E] dark:text-[#A6B7AA] mt-0.5 max-w-[130px] leading-tight">
-                      {s.desc}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
 
             {/* Mobil Stepper (Vertikal, ulovchi chiziq bilan) */}
             <div className="md:hidden space-y-4 relative">
               {steps.map((s, idx) => {
-                const isDone = idx < currentStepIndex;
-                const isCurrent = idx === currentStepIndex;
+                const isDone = isCompleted ? idx <= currentStepIndex : idx < currentStepIndex;
+                const isCurrent = !isCompleted && idx === currentStepIndex;
                 const isLast = idx === steps.length - 1;
 
                 return (
@@ -341,7 +378,7 @@ export function OrderTrackingView({ initialOrder, token, locale }: OrderTracking
                     {!isLast && (
                       <div
                         className={`absolute left-5 top-10 w-0.5 h-8 -ml-[1px] transition-colors ${
-                          isDone ? 'bg-[#244B2B] dark:bg-[#3D5B44]' : 'bg-[#E9E5DD] dark:bg-[#28392B]'
+                          idx < currentStepIndex ? 'bg-[#2D4610] dark:bg-[#3D5B44]' : 'bg-[#EFE5D0] dark:bg-[#28392B]'
                         }`}
                       />
                     )}
@@ -349,10 +386,10 @@ export function OrderTrackingView({ initialOrder, token, locale }: OrderTracking
                     <div
                       className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 transition-all z-10 ${
                         isDone
-                          ? 'bg-[#244B2B] dark:bg-[#253A2B] text-white shadow-xs'
+                          ? 'bg-[#2D4610] dark:bg-[#2D4610] text-white shadow-xs border border-[#C5A562]/40'
                           : isCurrent
-                          ? 'bg-[#D4AF37] text-[#0F1712] ring-4 ring-[#D4AF37]/30 font-bold shadow-md animate-pulse'
-                          : 'bg-[#F4EFE6] dark:bg-[#141F17] text-[#8C9B90] dark:text-[#889B8C] border dark:border-[#28392B]'
+                          ? 'bg-[#C5A562] text-[#0F1712] ring-4 ring-[#C5A562]/30 font-bold shadow-md animate-pulse'
+                          : 'bg-[#FFF5E1] dark:bg-[#141F17] text-[#8C9B90] dark:text-[#889B8C] border border-[#EFE5D0] dark:border-[#28392B]'
                       }`}
                     >
                       {s.icon}
@@ -362,14 +399,14 @@ export function OrderTrackingView({ initialOrder, token, locale }: OrderTracking
                       <div className="flex items-center justify-between">
                         <span
                           className={`text-sm font-bold ${
-                            isCurrent ? 'text-[#244B2B] dark:text-[#E5C358]' : isDone ? 'text-[#1C261E] dark:text-[#F5F2EA]' : 'text-[#8C9B90] dark:text-[#889B8C]'
+                            isCurrent ? 'text-[#2D4610] dark:text-[#E5C358]' : isDone ? 'text-[#1C261E] dark:text-[#F5F2EA]' : 'text-[#8C9B90] dark:text-[#889B8C]'
                           }`}
                         >
                           {s.label}
                         </span>
                         {isDone && <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
                         {isCurrent && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D4AF37]/20 text-[#244B2B] dark:text-[#E5C358]">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#C5A562]/20 text-[#2D4610] dark:text-[#E5C358]">
                             {isRu ? 'Сейчас' : 'Hozir'}
                           </span>
                         )}
@@ -400,7 +437,8 @@ export function OrderTrackingView({ initialOrder, token, locale }: OrderTracking
               <div className="text-[11px] text-[#596B5E] dark:text-[#A6B7AA] mt-1.5 flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-[#D4AF37]" />
                 <span>
-                  {isRu ? 'Дата и интервал:' : 'Vaqt oralig‘i:'} {order.scheduledDate} {order.slotStart ? `(${order.slotStart.slice(0, 5)} – ${order.slotEnd?.slice(0, 5)})` : ''}
+                  {isRu ? 'Дата и интервал:' : 'Yetkazish vaqti:'} {formatScheduledDate(order.scheduledDate)}{' '}
+                  {order.slotStart ? `(${order.slotStart.slice(0, 5)} – ${order.slotEnd?.slice(0, 5)})` : ''}
                 </span>
               </div>
             )}
@@ -417,7 +455,13 @@ export function OrderTrackingView({ initialOrder, token, locale }: OrderTracking
             </div>
             <div className="text-[11px] text-[#596B5E] dark:text-[#A6B7AA] mt-1.5 flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>{isRu ? 'Оператор свяжется для согласования' : 'Operator bog‘lanib tasdiqlaydi'}</span>
+              <span>
+                {isCompleted
+                  ? (isRu ? 'Заказ успешно завершён' : 'Buyurtma topshirildi')
+                  : order.status !== 'NEW' && order.status !== 'PRICE_PENDING'
+                  ? (isRu ? 'Заказ подтверждён магазином' : 'Do‘kon tomonidan tasdiqlangan')
+                  : (isRu ? 'Оператор свяжется для согласования' : 'Operator bog‘lanib tasdiqlaydi')}
+              </span>
             </div>
           </div>
         </div>

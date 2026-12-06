@@ -71,7 +71,7 @@ public class AnalyticsRepository {
             FROM order_items oi
             JOIN orders o ON o.id = oi.order_id
             WHERE o.created_at >= :fromAt AND o.created_at < :toAt AND o.status <> 'CANCELLED'
-            GROUP BY oi.product_id
+            GROUP BY oi.product_id, CASE WHEN oi.product_id IS NULL THEN oi.product_name_uz ELSE '' END
             ORDER BY revenue DESC, quantity DESC
             LIMIT :limit
             """;
@@ -205,7 +205,7 @@ public class AnalyticsRepository {
                 .param("toAt", toAt)
                 .param("limit", limit)
                 .query((rs, rowNum) -> new TopProductRow(
-                        rs.getLong("product_id"), rs.getString("name_uz"), rs.getString("unit_type"),
+                        rs.getObject("product_id", Long.class), rs.getString("name_uz"), rs.getString("unit_type"),
                         rs.getBigDecimal("quantity"), rs.getLong("revenue")))
                 .list();
     }

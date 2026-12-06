@@ -138,7 +138,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ locale, banners }) => {
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-2xl sm:rounded-3xl shadow-xl border border-transparent dark:border-[#D4AF37]/30 sm:min-h-[460px] lg:min-h-[500px] flex items-stretch sm:items-center ${isPaused ? 'hero-paused' : ''}`}
+      className={`relative w-full overflow-hidden rounded-2xl sm:rounded-3xl bg-[#FFFDF7] dark:bg-[#0E1A11] shadow-xl border border-[#EFE5D0] dark:border-[#C5A562]/30 sm:min-h-[460px] lg:min-h-[500px] flex items-stretch sm:items-center ${isPaused ? 'hero-paused' : ''}`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
@@ -167,16 +167,16 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ locale, banners }) => {
               ) : (
                 <div className={`absolute inset-0 bg-gradient-to-r ${slide.bgGradient}`} />
               )}
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0E1A11]/95 via-[#18311D]/85 to-black/40 sm:to-black/30" />
-              <div className="absolute inset-0 bg-black/25" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#FFFDF7]/95 via-[#FFF6E3]/88 to-[#FFFDF7]/25 sm:to-transparent dark:from-[#0E1A11]/95 dark:via-[#18311D]/85 dark:to-black/35" />
+              <div className="absolute inset-0 bg-[#FFF9ED]/20 dark:bg-black/25" />
             </div>
           );
         })}
       </div>
 
       {/* Nozik yaltiroq doiralar (Atmosfera effekti) */}
-      <div className="absolute top-0 right-10 w-96 h-96 bg-[#D4AF37]/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-10 left-10 w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-0 right-10 w-96 h-96 bg-[#C5A562]/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-10 left-10 w-[500px] h-[500px] bg-[#2D4610]/5 dark:bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Slayd tarkibi */}
       <div className="relative z-10 w-full px-4 sm:px-12 lg:px-20 pt-6 pb-10 sm:py-14">
@@ -184,16 +184,16 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ locale, banners }) => {
           const slide = slides[currentSlide];
           return (
             <div key={slide.id} className="max-w-2xl lg:max-w-3xl space-y-3 sm:space-y-5">
-              <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/10 dark:bg-black/30 backdrop-blur-md border border-white/20 dark:border-white/10 text-[#D4AF37] dark:text-[#E5C358] text-[11px] sm:text-xs font-bold tracking-wider uppercase">
-                <Sparkles className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#FFF5E1]/95 dark:bg-black/30 backdrop-blur-md border border-[#C5A562]/50 dark:border-white/10 text-[#2D4610] dark:text-[#C5A562] text-[11px] sm:text-xs font-bold tracking-wider uppercase shadow-2xs">
+                <Sparkles className="w-3.5 h-3.5 text-[#9C7C36] dark:text-[#C5A562]" />
                 <span>{slide.tag}</span>
               </div>
 
-              <h1 className="font-serif font-bold text-[1.65rem] leading-[1.15] sm:text-4xl lg:text-5xl sm:leading-tight text-white drop-shadow-md">
+              <h1 className="font-serif font-bold text-[1.65rem] leading-[1.15] sm:text-4xl lg:text-5xl sm:leading-tight text-[#2D4610] dark:text-white dark:drop-shadow-md">
                 {slide.title}
               </h1>
 
-              <p className="text-[13px] sm:text-base text-[#E2EBE4] leading-relaxed sm:line-clamp-3 max-w-xl drop-shadow-sm">
+              <p className="text-[13px] sm:text-base text-[#425238] dark:text-[#E2EBE4] font-medium dark:font-normal leading-relaxed sm:line-clamp-3 max-w-xl dark:drop-shadow-sm">
                 {slide.subtitle}
               </p>
 
@@ -201,19 +201,19 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ locale, banners }) => {
                 <motion.div whileTap={{ scale: 0.94 }} className="contents">
                   <Link
                     href={slide.link}
-                    className="inline-flex w-full sm:w-auto items-center justify-center gap-1 px-3 sm:px-7 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-[#D4AF37] hover:bg-[#E5C358] text-[#1C261E] font-bold text-[12px] sm:text-sm shadow-md hover:shadow-xl transition-all text-center leading-tight cursor-pointer"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-3 sm:px-7 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-[#2D4610] hover:bg-[#21340B] dark:bg-[#C5A562] dark:hover:bg-[#D6B97A] text-[#FFFDF7] dark:text-[#1C261E] font-bold text-[12px] sm:text-sm shadow-md hover:shadow-xl transition-all text-center leading-tight cursor-pointer"
                   >
                     <span>{slide.buttonText}</span>
-                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0 text-[#C5A562] dark:text-[#1C261E]" />
                   </Link>
                 </motion.div>
 
                 <motion.div whileTap={{ scale: 0.94 }} className="contents">
                   <Link
                     href={`/${locale}/cake-builder`}
-                    className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-3 sm:px-7 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white/10 dark:bg-white/[0.08] hover:bg-white/20 dark:hover:bg-white/[0.14] text-white font-semibold text-[12px] sm:text-sm backdrop-blur-md border border-white/25 dark:border-white/15 transition-all text-center leading-tight cursor-pointer"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-3 sm:px-7 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-[#FFFDF7]/90 hover:bg-[#FFF5E1] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-[#2D4610] dark:text-white font-semibold text-[12px] sm:text-sm backdrop-blur-md border border-[#C5A562]/55 dark:border-white/15 transition-all text-center leading-tight cursor-pointer shadow-2xs"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[#D4AF37] flex-shrink-0" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#9C7C36] dark:text-[#C5A562] flex-shrink-0" />
                     <span>{locale === 'ru' ? 'Торт на заказ' : 'Tort yasash'}</span>
                   </Link>
                 </motion.div>
@@ -227,7 +227,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ locale, banners }) => {
         aria-hidden="true"
         viewBox="0 0 1200 48"
         preserveAspectRatio="none"
-        className="absolute bottom-0 left-0 w-full h-5 sm:h-10 pointer-events-none z-10 text-[#FBF9F4] dark:text-[#0F1712]"
+        className="absolute bottom-0 left-0 w-full h-5 sm:h-10 pointer-events-none z-10 text-[#FFFDF7] dark:text-[#0F1712]"
       >
         <path d="M0 28 C 180 8 320 40 520 22 C 740 4 900 36 1200 16 L 1200 48 L 0 48 Z" fill="currentColor" fillOpacity="0.92" />
       </svg>
@@ -238,7 +238,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ locale, banners }) => {
           <button
             onClick={handlePrev}
             aria-label="Oldingi slayd"
-            className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/30 hover:bg-black/50 text-white items-center justify-center backdrop-blur-md border border-white/20 transition-all hover:scale-105 active:scale-90"
+            className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#FFFDF7]/85 hover:bg-[#FFFDF7] dark:bg-black/30 dark:hover:bg-black/50 text-[#2D4610] dark:text-white items-center justify-center backdrop-blur-md border border-[#C5A562]/45 dark:border-white/20 transition-all hover:scale-105 active:scale-90 shadow-sm"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
@@ -246,7 +246,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ locale, banners }) => {
           <button
             onClick={handleNext}
             aria-label="Keyingi slayd"
-            className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/30 hover:bg-black/50 text-white items-center justify-center backdrop-blur-md border border-white/20 transition-all hover:scale-105 active:scale-90"
+            className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#FFFDF7]/85 hover:bg-[#FFFDF7] dark:bg-black/30 dark:hover:bg-black/50 text-[#2D4610] dark:text-white items-center justify-center backdrop-blur-md border border-[#C5A562]/45 dark:border-white/20 transition-all hover:scale-105 active:scale-90 shadow-sm"
           >
             <ChevronRight className="w-6 h-6" />
           </button>
@@ -259,7 +259,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ locale, banners }) => {
                 onClick={() => setCurrentSlide(idx)}
                 aria-label={`Slayd ${idx + 1}`}
                 className={`h-1.5 rounded-full transition-all ${
-                  currentSlide === idx ? 'w-7 bg-[#244B2B] dark:bg-[#E5C358]' : 'w-1.5 bg-[#244B2B]/30 dark:bg-white/30'
+                  currentSlide === idx ? 'w-7 bg-[#2D4610] dark:bg-[#C5A562]' : 'w-1.5 bg-[#2D4610]/30 dark:bg-white/30'
                 }`}
               />
             ))}

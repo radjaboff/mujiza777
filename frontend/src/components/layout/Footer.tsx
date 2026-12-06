@@ -3,8 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Phone, Clock, MapPin, Send, Instagram, Heart, ShieldCheck } from 'lucide-react';
-import { LogoEmblem } from '../ui/Logo';
+import { Phone, Clock, MapPin, Send, Instagram, Heart } from 'lucide-react';
+import { LogoHorizontal } from '../ui/Logo';
+import { CertificationBadges } from '../ui/BrandAssets';
 import { PublicSettings } from '../../lib/api/types';
 
 interface FooterProps {
@@ -23,31 +24,23 @@ export const Footer: React.FC<FooterProps> = ({ locale, settings }) => {
   const instagramUrl = settings?.instagramUrl || 'https://instagram.com/mujizashirinliklari777';
 
   return (
-    <footer className="bg-[#1C261E] dark:bg-[#0C140E] text-[#FBF9F4] pt-8 sm:pt-14 pb-28 sm:pb-24 lg:pb-12 border-t border-[#2C3B2F] dark:border-[#213024] relative overflow-hidden">
+    <footer className="bg-[#19280A] dark:bg-[#0C140E] text-[#FFFDF7] pt-8 sm:pt-14 pb-28 sm:pb-24 lg:pb-12 border-t border-[#2D4610] dark:border-[#213024] relative overflow-hidden">
       {/* Orqa fondagi nozik tilla/zumrad gradient nurlari */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#244B2B]/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#2D4610]/25 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#C5A562]/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-[1720px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 relative z-10">
         
         {/* Asosiy qator: Telefonda ixchamlashtirilgan, kompyuterda 4 ustunli to'liq tartib */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 pb-8 sm:pb-12 border-b border-[#2C3B2F]/80">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 pb-8 sm:pb-12 border-b border-white/10">
           
-          {/* 1. Brend & Logo bloki (Telefonda ixcham, desktopda 4 ustun) */}
+          {/* 1. Brend & Rasmiy Logo bloki */}
           <div className="lg:col-span-4 space-y-3.5">
-            <div className="flex items-center gap-3">
-              <LogoEmblem size={50} className="drop-shadow-lg flex-shrink-0" />
-              <div>
-                <span className="font-serif font-bold text-lg sm:text-xl tracking-wide text-[#FBF9F4] block">
-                  MO<span className="text-[#D4AF37]">'</span>JIZA <span className="text-[#D4AF37]">777</span>
-                </span>
-                <span className="text-[9px] sm:text-[10px] font-sans font-semibold tracking-[0.24em] text-[#D4AF37] uppercase block">
-                  {isRu ? 'кондитерский дом' : 'shirinliklari'}
-                </span>
-              </div>
-            </div>
+            <Link href={`/${locale}`} className="inline-block hover:opacity-95 transition-opacity">
+              <LogoHorizontal inverted className="h-14 sm:h-16 w-auto drop-shadow-md" />
+            </Link>
 
-            <p className="text-xs text-[#A8B5AA] leading-relaxed max-w-md">
+            <p className="text-xs text-[#D3DDD0] leading-relaxed max-w-md">
               {isRu
                 ? 'Кондитерский дом в городе Карши. Авторские торты, десерты и восточные сладости с гарантией вкуса и свежести.'
                 : 'Qarshi shahridagi mashhur shirinliklar va maxsus tortlar qandolat uyi. Yillar davomida sinalgan sifat va o‘zgacha mehr.'}
@@ -59,10 +52,10 @@ export const Footer: React.FC<FooterProps> = ({ locale, settings }) => {
                 href={telegramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-[#244B2B] border border-white/10 hover:border-[#D4AF37]/60 text-xs font-semibold text-[#FDF0CD] transition-all shadow-xs active:scale-95"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-[#2D4610] border border-white/10 hover:border-[#C5A562]/60 text-xs font-semibold text-[#FFF3D1] transition-all shadow-xs active:scale-95"
                 aria-label="Telegram"
               >
-                <Send className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Send className="w-3.5 h-3.5 text-[#C5A562]" />
                 <span>Telegram</span>
               </a>
 
@@ -70,12 +63,17 @@ export const Footer: React.FC<FooterProps> = ({ locale, settings }) => {
                 href={instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-[#244B2B] border border-white/10 hover:border-[#D4AF37]/60 text-xs font-semibold text-[#FDF0CD] transition-all shadow-xs active:scale-95"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-[#2D4610] border border-white/10 hover:border-[#C5A562]/60 text-xs font-semibold text-[#FFF3D1] transition-all shadow-xs active:scale-95"
                 aria-label="Instagram"
               >
-                <Instagram className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Instagram className="w-3.5 h-3.5 text-[#C5A562]" />
                 <span>Instagram</span>
               </a>
+            </div>
+
+            {/* Qadoq va O‘zST sifat belgilari */}
+            <div className="pt-2.5 border-t border-white/10 flex items-center gap-3">
+              <CertificationBadges className="h-6 sm:h-7 w-auto text-[#E5D3A3]/80 hover:text-[#E5D3A3] transition-colors" />
             </div>
           </div>
 
@@ -193,9 +191,9 @@ export const Footer: React.FC<FooterProps> = ({ locale, settings }) => {
               </div>
 
               {/* Manzil */}
-              <div className="flex items-start gap-2 text-xs text-[#A8B5AA]">
-                <MapPin className="w-3.5 h-3.5 text-[#D4AF37] flex-shrink-0 mt-0.5" />
-                <span className="line-clamp-2">
+              <div className="flex items-start gap-2 text-xs text-[#D3DDD0]">
+                <MapPin className="w-3.5 h-3.5 text-[#C5A562] flex-shrink-0 mt-0.5" />
+                <span className="line-clamp-2 leading-relaxed">
                   {isRu 
                     ? 'г. Карши, ул. Ислама Каримова, 14 (Центр) и ул. Насаф, 48' 
                     : "Qarshi sh., Islom Karimov ko'chasi 14 (Markaz) va Nasaf ko'chasi 48"}
@@ -207,23 +205,14 @@ export const Footer: React.FC<FooterProps> = ({ locale, settings }) => {
 
         </div>
 
-        {/* Mualliflik huquqi va Admin havola */}
+        {/* Mualliflik huquqi */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-[#A8B5AA]/70 gap-3 text-center sm:text-left">
           <p>© {new Date().getFullYear()} Mo‘jiza 777. {isRu ? 'Все права защищены.' : 'Barcha huquqlar himoyalangan.'}</p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link 
-              href="/admin" 
-              className="text-[#A8B5AA]/60 hover:text-[#D4AF37] transition-colors flex items-center gap-1.5 font-medium"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>{isRu ? 'Панель управления (Admin)' : 'Boshqaruv paneli (Admin)'}</span>
-            </Link>
-            <p className="flex items-center gap-1">
-              <span>{isRu ? 'С любовью' : 'Mehr bilan tayyorlangan'}</span>
-              <Heart className="w-3 h-3 text-[#B83A3A] fill-[#B83A3A]" />
-              <span>Qarshi</span>
-            </p>
-          </div>
+          <p className="flex items-center gap-1">
+            <span>{isRu ? 'С любовью' : 'Mehr bilan tayyorlangan'}</span>
+            <Heart className="w-3 h-3 text-[#B83A3A] fill-[#B83A3A]" />
+            <span>Qarshi</span>
+          </p>
         </div>
 
       </div>

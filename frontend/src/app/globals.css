@@ -6,19 +6,36 @@
   --font-jakarta: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-playfair: 'Playfair Display', Georgia, 'Times New Roman', serif;
 
-  /* Asosiy brend ranglari (TZ 9-bo'lim) */
-  --brand-green: #244B2B;
-  --brand-green-hover: #1A3720;
-  --brand-gold: #D4AF37;
-  --brand-gold-warm: #C59B27;
-  --brand-cream: #FBF9F4;
-  --brand-cream-soft: #F4EFE6;
+  /* Asosiy rasmiy brend ranglari (Mo'jiza 777 Warm Vanilla & Champagne Gold) */
+  --brand-green: #2D4610;
+  --brand-green-hover: #21340B;
+  --brand-gold: #C5A562;
+  --brand-gold-warm: #9C7C36;
+  --brand-cream: #FFFDF7;
+  --brand-cream-soft: #FFF5E1;
   --brand-dark: #1C261E;
   --brand-muted: #596B5E;
-  --brand-border: #E9E5DD;
+  --brand-border: #EFE5D0;
   --brand-berry: #B83A3A;
 
 }
+
+/* Warm Vanilla & Champagne Gold + Official CorelDRAW Brand Green (#2D4610) kunduzgi uyg'unlik */
+:where(html:not(.dark)) .bg-\[\#FBF9F4\] { background-color: #FFFDF7; }
+:where(html:not(.dark)) .bg-\[\#F4EFE6\] { background-color: #FFF5E1; }
+:where(html:not(.dark)) .hover\:bg-\[\#F4EFE6\]:hover { background-color: #FFF5E1; }
+:where(html:not(.dark)) .border-\[\#E9E5DD\] { border-color: #EFE5D0; }
+:where(html:not(.dark)) .bg-\[\#244B2B\] { background-color: #2D4610; }
+:where(html:not(.dark)) .text-\[\#244B2B\] { color: #2D4610; }
+:where(html:not(.dark)) .border-\[\#244B2B\] { border-color: #2D4610; }
+:where(html:not(.dark)) .hover\:bg-\[\#1A3720\]:hover { background-color: #21340B; }
+:where(html:not(.dark)) .hover\:text-\[\#244B2B\]:hover { color: #2D4610; }
+:where(html:not(.dark)) .bg-\[\#D4AF37\] { background-color: #C5A562; }
+:where(html:not(.dark)) .hover\:bg-\[\#C59B27\]:hover { background-color: #B08E48; }
+:where(html:not(.dark)) .hover\:bg-\[\#E5C358\]:hover { background-color: #D6B97A; }
+:where(html:not(.dark)) .border-\[\#D4AF37\] { border-color: #C5A562; }
+:where(html:not(.dark)) .hover\:border-\[\#D4AF37\]:hover { border-color: #C5A562; }
+:where(html:not(.dark)) .text-\[\#D4AF37\] { color: #C5A562; }
 
 /* Mavsumiy mavzular (TZ 17.6 bo'yicha) */
 [data-theme="NAVRUZ"], [data-theme="navruz"] {

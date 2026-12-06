@@ -1,5 +1,6 @@
 package uz.akmal.mujiza.order.dto;
 
+import uz.akmal.mujiza.order.enums.OrderSource;
 import uz.akmal.mujiza.order.enums.OrderStatus;
 import uz.akmal.mujiza.order.enums.OrderType;
 import uz.akmal.mujiza.order.enums.PaymentMethod;
@@ -37,6 +38,7 @@ public record OrderListItemResponse(
         LocalTime slotStart,
         LocalTime slotEnd,
         Boolean isGift        ,
-        Boolean isCakeOrder
+        Boolean isCakeOrder,
+        OrderSource orderSource
 ) {
 }

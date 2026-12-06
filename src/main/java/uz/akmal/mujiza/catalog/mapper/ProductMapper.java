@@ -78,6 +78,9 @@ public class ProductMapper {
         if (request.isAvailable() != null) {
             product.setIsAvailable(request.isAvailable());
         }
+        if (request.posOnly() != null) {
+            product.setPosOnly(request.posOnly());
+        }
         if (request.isPopular() != null) {
             product.setIsPopular(request.isPopular());
         }
@@ -121,10 +124,11 @@ public class ProductMapper {
      * @return admin panelga qaytariladigan DTO
      */
     public ProductResponse toResponse(Product product) {
+        Category category = product.getCategory();
         return new ProductResponse(
                 product.getId(),
-                product.getCategory().getId(),
-                product.getCategory().getNameUz(),
+                category != null ? category.getId() : 0L,
+                category != null ? category.getNameUz() : "",
                 product.getNameUz(),
                 product.getNameRu(),
                 product.getSlug(),
@@ -142,6 +146,7 @@ public class ProductMapper {
                 product.getShelfLifeHours(),
                 product.getPrepTimeMinutes(),
                 product.getIsAvailable(),
+                product.getPosOnly(),
                 product.getIsPopular(),
                 product.getIsNew(),
                 product.getSortOrder(),
@@ -167,11 +172,12 @@ public class ProductMapper {
     public PublicProductResponse toPublicResponse(Product product, String lang) {
         // Chegirma hozir amal qilyaptimi, bir marta aniqlab olamiz
         boolean discount = product.isDiscountActive();
+        Category category = product.getCategory();
         return new PublicProductResponse(
                 product.getId(),
                 localized(product.getNameUz(), product.getNameRu(), lang),
                 product.getSlug(),
-                product.getCategory().getSlug(),
+                category != null ? category.getSlug() : "",
                 product.getEffectivePrice(),
                 discount ? product.getOldPrice() : null,
                 discount ? product.getDiscountEndsAt() : null,
@@ -203,9 +209,9 @@ public class ProductMapper {
         Category category = product.getCategory();
         return new PublicProductDetailResponse(
                 product.getId(),
-                category.getId(),
-                localized(category.getNameUz(), category.getNameRu(), lang),
-                category.getSlug(),
+                category != null ? category.getId() : 0L,
+                category != null ? localized(category.getNameUz(), category.getNameRu(), lang) : "",
+                category != null ? category.getSlug() : "",
                 localized(product.getNameUz(), product.getNameRu(), lang),
                 product.getSlug(),
                 localized(product.getDescriptionUz(), product.getDescriptionRu(), lang),

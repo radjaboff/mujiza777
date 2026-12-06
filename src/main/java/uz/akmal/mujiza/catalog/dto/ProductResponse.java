@@ -65,6 +65,7 @@ public record ProductResponse(
         Integer shelfLifeHours,
         Integer prepTimeMinutes,
         Boolean isAvailable,
+        Boolean posOnly,
         Boolean isPopular,
         Boolean isNew,
         Integer sortOrder,

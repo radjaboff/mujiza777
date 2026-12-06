@@ -56,7 +56,7 @@ export const VIPEventCatering: React.FC<VIPEventCateringProps> = ({
   ];
 
   return (
-    <section className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-br from-[#1A2E20] via-[#244B2B] to-[#122216] dark:from-[#111C14] dark:via-[#16271B] dark:to-[#0C150E] text-[#FBF9F4] p-4 sm:p-10 lg:p-16 border border-[#D4AF37]/40 dark:border-[#D4AF37]/50 shadow-2xl my-4 sm:my-8">
+    <section className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-br from-[#21340B] via-[#2D4610] to-[#1A2908] dark:from-[#111C14] dark:via-[#16271B] dark:to-[#0C150E] text-[#FFFDF7] p-4 sm:p-10 lg:p-16 border border-[#C5A562]/45 dark:border-[#C5A562]/50 shadow-2xl my-4 sm:my-8">
       
       {/* Hashamatli oltin jilo foni */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#D4AF37]/10 rounded-full blur-3xl pointer-events-none" />

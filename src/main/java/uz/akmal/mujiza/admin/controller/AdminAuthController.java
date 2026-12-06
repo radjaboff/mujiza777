@@ -8,12 +8,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 import uz.akmal.mujiza.admin.dto.AdminProfileResponse;
 import uz.akmal.mujiza.admin.dto.ChangePasswordRequest;
 import uz.akmal.mujiza.admin.dto.LoginRequest;
 import uz.akmal.mujiza.admin.dto.LoginResult;
+import uz.akmal.mujiza.admin.enums.AdminRole;
 import uz.akmal.mujiza.admin.service.AdminAuthService;
 import uz.akmal.mujiza.common.RateLimiter;
 import uz.akmal.mujiza.security.JwtCookieService;
@@ -65,7 +68,8 @@ public class AdminAuthController {
                 8, Duration.ofMinutes(15));
         LoginResult result = adminAuthService.login(request);
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, jwtCookieService.create(result.token()).toString())
+                .header(HttpHeaders.SET_COOKIE,
+                        jwtCookieService.create(result.token(), result.profile().role()).toString())
                 .body(result.profile());
     }
 
@@ -93,6 +97,7 @@ public class AdminAuthController {
      * @return foydalanuvchi ma'lumoti
      */
     @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF', 'CASHIER', 'MONITOR', 'COURIER')")
     @Operation(summary = "Joriy foydalanuvchi ma'lumoti")
     public AdminProfileResponse me(Authentication authentication) {
         return adminAuthService.getProfile(authentication.getName());
@@ -107,13 +112,32 @@ public class AdminAuthController {
      */
     @PostMapping("/change-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF', 'CASHIER', 'MONITOR', 'COURIER')")
     @Operation(summary = "Parolni almashtirish")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request,
                                                Authentication authentication) {
         String token = adminAuthService.changePassword(authentication.getName(), request);
+        AdminRole role = resolveRole(authentication);
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, jwtCookieService.create(token).toString())
+                .header(HttpHeaders.SET_COOKIE, jwtCookieService.create(token, role).toString())
                 .build();
+    }
+
+    private AdminRole resolveRole(Authentication authentication) {
+        if (authentication == null) {
+            return AdminRole.STAFF;
+        }
+        for (GrantedAuthority authority : authentication.getAuthorities()) {
+            String name = authority.getAuthority();
+            if (name != null && name.startsWith("ROLE_")) {
+                try {
+                    return AdminRole.valueOf(name.substring("ROLE_".length()));
+                } catch (IllegalArgumentException ignored) {
+                    // Noma'lum authority bo'lsa keyingi elementga o'tamiz
+                }
+            }
+        }
+        return AdminRole.STAFF;
     }
 
 

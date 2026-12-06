@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
 import uz.akmal.mujiza.common.BaseEntity;
+import uz.akmal.mujiza.order.enums.OrderSource;
 import uz.akmal.mujiza.order.enums.OrderStatus;
 import uz.akmal.mujiza.order.enums.OrderType;
 import uz.akmal.mujiza.order.enums.PaymentMethod;
@@ -61,6 +62,15 @@ public class CustomerOrder extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "order_type", nullable = false, length = 20)
     private OrderType orderType;
+
+    /** Buyurtma manbai: ONLINE (sayt) yoki POS (do'kon kassasi). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "order_source", nullable = false, length = 20)
+    private OrderSource orderSource = OrderSource.ONLINE;
+
+    /** Kassada sotuvni urgan xodimning logini (onlayn buyurtmada null). */
+    @Column(name = "cashier_username", length = 80)
+    private String cashierUsername;
 
     /** Olib ketish bo'lsa, qaysi filialdan. Yetkazib berishda null. */
     @ManyToOne(fetch = FetchType.LAZY)

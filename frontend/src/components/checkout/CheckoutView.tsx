@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import { useCartStore } from '../../stores/cart';
 import { useMyOrdersStore } from '../../stores/my-orders';
-import { formatCurrency, formatQuantity } from '../../lib/format';
+import { formatCurrency, formatQuantity, formatPrepTime } from '../../lib/format';
 import { calculateOrderSummary, isOrderTotalExceeded } from '../../lib/pricing';
 import { 
   PublicSettings, 
@@ -74,17 +74,27 @@ export function CheckoutView({ locale, settings, branches }: CheckoutViewProps) 
   const [longitude, setLongitude] = useState<number | undefined>();
   const [isLocating, setIsLocating] = useState(false);
 
-  // 3. Vaqt oynalari (Delivery slots)
-  const todayStr = new Date().toISOString().split('T')[0];
+  // 3. Vaqt oynalari (Delivery slots) - mahalliy sana bo'yicha (UTC kechikishisiz)
+  const formatLocalDate = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+  const todayStr = formatLocalDate(new Date());
   const maxSlotDate = new Date();
   maxSlotDate.setDate(maxSlotDate.getDate() + 14);
-  const maxSlotDateStr = maxSlotDate.toISOString().split('T')[0];
+  const maxSlotDateStr = formatLocalDate(maxSlotDate);
 
   const [scheduledDate, setScheduledDate] = useState<string>(todayStr);
   const [selectedSlotId, setSelectedSlotId] = useState<number | undefined>();
   const [deliverySlots, setDeliverySlots] = useState<DeliverySlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const prepMinutes = items.reduce((maximum, item) => Math.max(maximum, item.prepTimeMinutes || 0), 0);
+  const visibleSlots = deliverySlots.filter((slot) => slot.available);
+  const hasMadeToOrder = prepMinutes > 0;
+  const hasMixedCart =
+    hasMadeToOrder && items.some((item) => (item.prepTimeMinutes || 0) === 0);
 
   // 4. Sovg'a rejimi (Gift mode)
   const [isGift, setIsGift] = useState(false);
@@ -274,8 +284,17 @@ export function CheckoutView({ locale, settings, branches }: CheckoutViewProps) 
       setErrorMessage(isRu ? 'Пожалуйста, укажите точный адрес доставки' : "Iltimos, yetkazib berish manzilini to'liq kiriting");
       return;
     }
-    if (orderType === 'DELIVERY' && !selectedSlotId) {
-      setErrorMessage(isRu ? 'Выберите доступное время доставки.' : 'Mavjud yetkazib berish vaqtini tanlang.');
+    if (orderType === 'DELIVERY' && deliverySlots.length > 0 && !selectedSlotId) {
+      const allBlocked = deliverySlots.every((s) => !s.available);
+      setErrorMessage(
+        allBlocked
+          ? isRu
+            ? 'На выбранную дату все интервалы заняты или уже прошли. Пожалуйста, выберите другой день.'
+            : 'Tanlangan kunda barcha vaqt oynalari band yoki o‘tib ketgan. Iltimos, boshqa kunni tanlang.'
+          : isRu
+          ? 'Выберите доступное время доставки.'
+          : 'Mavjud yetkazib berish vaqtini tanlang.'
+      );
       return;
     }
     if (orderType === 'PICKUP' && !selectedBranchId) {
@@ -316,8 +335,8 @@ export function CheckoutView({ locale, settings, branches }: CheckoutViewProps) 
         comment: comment.trim() || undefined,
         items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
         promoCode: appliedPromo || undefined,
-        scheduledDate: orderType === 'DELIVERY' ? scheduledDate || undefined : undefined,
-        slotId: orderType === 'DELIVERY' ? selectedSlotId : undefined,
+        scheduledDate: orderType === 'DELIVERY' && selectedSlotId ? scheduledDate || undefined : undefined,
+        slotId: orderType === 'DELIVERY' && selectedSlotId ? selectedSlotId : undefined,
         isGift: isGift || undefined,
         isAnonymousGift: isGift ? isAnonymousGift : undefined,
         recipientName: isGift ? recipientName.trim() : undefined,
@@ -633,14 +652,68 @@ export function CheckoutView({ locale, settings, branches }: CheckoutViewProps) 
                 />
               </div>
 
-              {/* Oynalar ro'yxati */}
+              {/* Zakazdan keyin tayyorlanadigan mahsulotlar haqida ogohlantirish */}
+              {hasMadeToOrder && (
+                <div className="p-3 rounded-xl bg-[#FAF6EC] dark:bg-[#1E2418] border border-[#DFC17B]/70 dark:border-[#8E6D25]/50 text-xs text-[#6E5010] dark:text-[#E5C358] flex items-start gap-2.5">
+                  <Clock className="w-4 h-4 text-[#AA820A] dark:text-[#E5C358] flex-shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="font-semibold">
+                      {isRu
+                        ? `В корзине есть изделия на заказ (~${formatPrepTime(prepMinutes, locale)}, по графику 09:00–22:00 + 30 мин буфер). Показаны только доступные интервалы.`
+                        : `Savatda zakazga tayyorlanadigan mahsulot bor (~${formatPrepTime(prepMinutes, locale)}, ish soati 09:00–22:00 + 30 daq zaxira). Faqat ulguradigan ochiq vaqtlar ko‘rsatilmoqda.`}
+                    </p>
+                    {hasMixedCart && (
+                      <p className="text-[11px] opacity-90">
+                        {isRu
+                          ? 'Готовые сладости будут доставлены вместе с заказом. Для экспресс-доставки оформите их отдельным заказом.'
+                          : 'Do‘konda tayyor shirinliklar ham umumiy zakaz bilan birga boradi. Tezkor olish uchun ularni alohida buyurtma qilishingiz mumkin.'}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Oynalar ro'yxati (faqat ochiq vaqtlar ko'rsatiladi) */}
               {slotsLoading ? (
                 <div className="p-4 text-center text-xs text-[#596B5E] dark:text-[#A6B7AA]">
                   {isRu ? 'Загрузка доступных интервалов...' : 'Bo‘sh vaqtlar yuklanmoqda...'}
                 </div>
+              ) : deliverySlots.length === 0 ? (
+                <div className="p-3 rounded-xl bg-[#FBF9F4] dark:bg-[#141F17] border border-[#E9E5DD] dark:border-[#28392B] text-xs text-[#596B5E] dark:text-[#A6B7AA] flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#C5A562] flex-shrink-0" />
+                  <span>
+                    {isRu
+                      ? 'Стандартная быстрая доставка в течение 35–45 минут после подтверждения.'
+                      : 'Standart tezkor yetkazib berish — buyurtmadan so‘ng 35–45 daqiqa ichida yetkaziladi.'}
+                  </span>
+                </div>
+              ) : visibleSlots.length === 0 ? (
+                <div className="p-3.5 rounded-xl bg-[#FBF9F4] dark:bg-[#141F17] border border-[#E9E5DD] dark:border-[#28392B] text-xs text-[#596B5E] dark:text-[#A6B7AA] flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-[#C5A562] flex-shrink-0" />
+                    <span>
+                      {isRu
+                        ? 'На выбранную дату открытых интервалов не осталось. Выберите другой день.'
+                        : 'Tanlangan kunga ochiq yetkazish vaqti qolmadi. Boshqa kunni tanlang.'}
+                    </span>
+                  </div>
+                  {scheduledDate === todayStr && todayStr < maxSlotDateStr && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = new Date();
+                        next.setDate(next.getDate() + 1);
+                        setScheduledDate(formatLocalDate(next));
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#244B2B] dark:bg-[#D4AF37] text-white dark:text-[#0F1712] font-bold text-[11px] cursor-pointer hover:opacity-90 transition-opacity"
+                    >
+                      {isRu ? 'Выбрать завтра →' : 'Ertangi kunga o‘tish →'}
+                    </button>
+                  )}
+                </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {deliverySlots.map((slot) => {
+                  {visibleSlots.map((slot) => {
                     const isSelected = selectedSlotId === slot.id;
                     const timeRange = `${slot.startTime.slice(0, 5)} – ${slot.endTime.slice(0, 5)}`;
 
@@ -648,24 +721,14 @@ export function CheckoutView({ locale, settings, branches }: CheckoutViewProps) 
                       <button
                         key={slot.id}
                         type="button"
-                        disabled={!slot.available}
                         onClick={() => setSelectedSlotId(slot.id)}
-                        className={`p-2.5 sm:p-3 rounded-xl border text-center transition-all ${
-                          !slot.available
-                            ? 'opacity-40 bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 cursor-not-allowed text-gray-500'
-                            : isSelected
+                        className={`p-2.5 sm:p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                          isSelected
                             ? 'border-[#244B2B] dark:border-[#D4AF37] bg-[#244B2B] dark:bg-[#D4AF37] text-white dark:text-[#0F1712] shadow-sm font-bold scale-102'
                             : 'border-[#E9E5DD] dark:border-[#28392B] bg-[#FBF9F4] dark:bg-[#141F17] text-[#1C261E] dark:text-[#F5F2EA] hover:border-[#D4AF37]'
                         }`}
                       >
                         <div className="text-xs font-semibold">{timeRange}</div>
-                        {!slot.available && (
-                          <span className="text-[10px] block mt-0.5 text-red-500 font-bold">
-                            {slot.unavailableReason === 'FULL'
-                              ? (isRu ? 'Занято' : 'Band')
-                              : (isRu ? 'Не успеем' : 'Ulgurmaymiz')}
-                          </span>
-                        )}
                       </button>
                     );
                   })}

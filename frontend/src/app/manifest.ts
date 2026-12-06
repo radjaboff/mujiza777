@@ -7,9 +7,14 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Qarshi shahridagi eng sara tortlar va shirinliklar qandolat uyi',
     start_url: '/',
     display: 'standalone',
-    background_color: '#FBF9F4',
-    theme_color: '#244B2B',
+    background_color: '#FFFDF7',
+    theme_color: '#2D4610',
     icons: [
+      {
+        src: '/favicon.png',
+        sizes: '96x96',
+        type: 'image/png',
+      },
       {
         src: '/icon-192.png',
         sizes: '192x192',

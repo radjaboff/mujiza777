@@ -15,7 +15,8 @@ import {
   Sparkles, 
   Flame, 
   ChevronRight, 
-  Check 
+  Check,
+  Zap
 } from 'lucide-react';
 import { ProductCard } from './ProductCard';
 import { StaggerContainer, StaggerItem } from '../ui/StaggerContainer';
@@ -70,6 +71,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const currentSort = searchParams.get('sort') || '';
   const currentDiscounted = searchParams.get('discounted') === 'true';
   const currentAvailable = searchParams.get('available') === 'true';
+  const currentReady = searchParams.get('ready') === 'true';
   const currentPopular = searchParams.get('popular') === 'true';
   const currentNew = searchParams.get('new') === 'true';
   const currentMinPrice = searchParams.get('minPrice') || '';
@@ -142,6 +144,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       sort: undefined,
       discounted: undefined,
       available: undefined,
+      ready: undefined,
       popular: undefined,
       new: undefined,
       minPrice: undefined,
@@ -190,6 +193,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     Boolean(currentSort) ||
     currentDiscounted ||
     currentAvailable ||
+    currentReady ||
     currentPopular ||
     currentNew ||
     Boolean(currentMinPrice) ||
@@ -227,6 +231,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       if (currentAvailable && !product.isAvailable) {
         return false;
       }
+      // Do'konda hozir tayyor (tezkor yetkazish)
+      if (currentReady && (!product.isAvailable || product.prepTimeMinutes !== 0)) {
+        return false;
+      }
       // Narx oralig'i
       if (currentMinPrice && product.price < Number(currentMinPrice)) {
         return false;
@@ -259,6 +267,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     currentNew,
     currentPopular,
     currentAvailable,
+    currentReady,
     currentMinPrice,
     currentMaxPrice,
     currentAllergens,
@@ -403,14 +412,27 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             
             {/* Barchasi */}
             <button
-              onClick={() => updateQuery({ discounted: undefined, new: undefined, popular: undefined })}
+              onClick={() => updateQuery({ discounted: undefined, new: undefined, popular: undefined, ready: undefined })}
               className={`flex-shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                !currentDiscounted && !currentNew && !currentPopular
+                !currentDiscounted && !currentNew && !currentPopular && !currentReady
                   ? 'bg-[#244B2B] dark:bg-[#D4AF37] text-white dark:text-[#0F1712] shadow-xs'
                   : 'bg-white dark:bg-[#1A281E] text-[#1C261E] dark:text-[#F5F2EA] border border-[#E9E5DD] dark:border-[#28392B]'
               }`}
             >
               {isRu ? 'Все' : 'Barchasi'}
+            </button>
+
+            {/* Hozir tayyor (Tezkor) */}
+            <button
+              onClick={() => updateQuery({ ready: currentReady ? undefined : true })}
+              className={`flex-shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                currentReady
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'bg-white dark:bg-[#1A281E] text-[#1C261E] dark:text-[#F5F2EA] border border-[#E9E5DD] dark:border-[#28392B]'
+              }`}
+            >
+              <Zap className={`w-3.5 h-3.5 ${currentReady ? 'text-white' : 'text-emerald-600'}`} />
+              <span>{isRu ? 'Готово сейчас' : 'Hozir tayyor'}</span>
             </button>
 
             {/* Chegirmada */}
@@ -636,14 +658,26 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 {/* Safia uslubidagi "Barchasi" tugmasi */}
                 <button
-                  onClick={() => updateQuery({ discounted: undefined, new: undefined, popular: undefined })}
+                  onClick={() => updateQuery({ discounted: undefined, new: undefined, popular: undefined, ready: undefined })}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    !currentDiscounted && !currentNew && !currentPopular
+                    !currentDiscounted && !currentNew && !currentPopular && !currentReady
                       ? 'bg-[#244B2B] dark:bg-[#D4AF37] text-white dark:text-[#0F1712] shadow-xs'
                       : 'bg-[#FBF9F4] dark:bg-[#141F17] text-[#1C261E] dark:text-[#F5F2EA] border border-[#E9E5DD] dark:border-[#28392B] hover:bg-white dark:hover:bg-[#223326]'
                   }`}
                 >
                   <span>{isRu ? 'Все' : 'Barchasi'}</span>
+                </button>
+
+                <button
+                  onClick={() => updateQuery({ ready: currentReady ? undefined : true })}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                    currentReady
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'bg-[#FBF9F4] dark:bg-[#141F17] text-[#1C261E] dark:text-[#F5F2EA] border border-[#E9E5DD] dark:border-[#28392B] hover:bg-white dark:hover:bg-[#223326]'
+                  }`}
+                >
+                  <Zap className={`w-3.5 h-3.5 ${currentReady ? 'text-white' : 'text-emerald-600'}`} />
+                  <span>{isRu ? 'Готово сейчас' : 'Hozir tayyor'}</span>
                 </button>
 
                 <button

@@ -6,7 +6,15 @@ import type { AdminUser } from '../../../lib/api/types';
 import { Users, UserPlus, ShieldCheck, CheckCircle2, XCircle } from 'lucide-react';
 
 type Staff = AdminUser & { id: number; createdAt?: string };
-type Role = 'ADMIN' | 'STAFF' | 'COURIER';
+type Role = 'ADMIN' | 'STAFF' | 'CASHIER' | 'MONITOR' | 'COURIER';
+
+const ROLE_LABELS: Record<Role, string> = {
+  ADMIN: 'Administrator (To‘liq huquq)',
+  STAFF: 'Operator / Oshxona (Buyurtmalar)',
+  CASHIER: 'Kassir (Do‘kon kassasi — kassa subdomeni)',
+  MONITOR: 'Monitor (Vitrina ekrani — monitor subdomeni)',
+  COURIER: 'Kuryer (Yetkazib beruvchi)',
+};
 
 export default function AdminStaffPage() {
   const [staff, setStaff] = useState<Staff[]>([]);
@@ -59,7 +67,7 @@ export default function AdminStaffPage() {
           </h1>
         </div>
         <p className="text-xs sm:text-sm text-[#596B5E] mt-0.5">
-          Adminlar, do‘kon xodimlari va yetkazib beruvchi kuryerlar hisoblari boshqaruvi
+          Adminlar, operatorlar, do‘kon kassirlari (kassa subdomeni) va vitrina monitori (monitor subdomeni) hisoblari boshqaruvi
         </p>
       </div>
 
@@ -77,7 +85,7 @@ export default function AdminStaffPage() {
               required
               minLength={3}
               maxLength={50}
-              placeholder="masalan: kuryer_jasur"
+              placeholder="masalan: kassir1 yoki monitormujiza777"
               value={form.username}
               onChange={(e) => setForm({ ...form, username: e.target.value })}
               className="w-full rounded-xl border border-[#E9E5DD] px-3.5 py-2.5 outline-none focus:border-[#244B2B]"
@@ -116,6 +124,8 @@ export default function AdminStaffPage() {
               className="w-full rounded-xl border border-[#E9E5DD] px-3.5 py-2.5 outline-none focus:border-[#244B2B] bg-white"
             >
               <option value="STAFF">Xodim (Oshxona / Operator)</option>
+              <option value="CASHIER">Kassir (Do‘kon kassasi)</option>
+              <option value="MONITOR">Monitor (Do‘kon vitrinasi)</option>
               <option value="COURIER">Kuryer (Yetkazib beruvchi)</option>
               <option value="ADMIN">Administrator (To‘liq huquq)</option>
             </select>
@@ -146,7 +156,7 @@ export default function AdminStaffPage() {
                 <div className="text-xs text-[#596B5E] flex items-center gap-2">
                   <span>@{person.username}</span>
                   <span>•</span>
-                  <span className="font-bold text-[#D4AF37]">{person.role}</span>
+                  <span className="font-bold text-[#AA820A]">{ROLE_LABELS[person.role] || person.role}</span>
                 </div>
               </div>
             </div>

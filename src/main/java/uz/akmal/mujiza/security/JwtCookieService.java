@@ -3,6 +3,7 @@ package uz.akmal.mujiza.security;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
+import uz.akmal.mujiza.admin.enums.AdminRole;
 
 import java.time.Duration;
 
@@ -53,12 +54,27 @@ public class JwtCookieService {
      * @return tayyor cookie
      */
     public ResponseCookie create(String token) {
+        return create(token, jwtService.getLifetime());
+    }
+
+    /**
+     * Foydalanuvchi roliga mos muddat bilan cookie yasaydi (masalan, MONITOR uchun 30 kun).
+     *
+     * @param token JWT token
+     * @param role  foydalanuvchi roli
+     * @return tayyor cookie
+     */
+    public ResponseCookie create(String token, AdminRole role) {
+        return create(token, jwtService.getLifetime(role));
+    }
+
+    private ResponseCookie create(String token, Duration maxAge) {
         return ResponseCookie.from(cookieName, token)
                 .httpOnly(true)
                 .secure(secure)
                 .sameSite("Strict")
                 .path("/")
-                .maxAge(jwtService.getLifetime())
+                .maxAge(maxAge)
                 .build();
     }
 

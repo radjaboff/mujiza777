@@ -21,6 +21,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { LogoEmblem } from '../ui/Logo';
+import { CertificationBadges } from '../ui/BrandAssets';
 import { VacanciesSection } from './VacanciesSection';
 import { StaggerContainer, StaggerItem } from '../ui/StaggerContainer';
 import { ScrollReveal } from '../ui/ScrollReveal';
@@ -648,6 +649,32 @@ export const AboutView: React.FC<AboutViewProps> = ({ locale }) => {
             </StaggerItem>
           ))}
         </StaggerContainer>
+      </section>
+
+      {/* 7.5. Rasmiy Qadoq Sertifikatlari */}
+      <section className="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#FFFDF7] via-[#FFF5E1] to-[#F6E9C9] dark:from-[#162419] dark:via-[#121D14] dark:to-[#0D160F] border border-[#C5A562]/45 p-5 sm:p-8 shadow-md">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="space-y-2.5 text-center md:text-left max-w-2xl">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2D4610]/10 dark:bg-[#C5A562]/15 border border-[#C5A562]/45 text-[#2D4610] dark:text-[#C5A562] text-[10px] sm:text-xs font-bold uppercase tracking-wider">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#9C7C36] dark:text-[#C5A562]" />
+              <span>{isRu ? 'Официальный стандарт качества' : 'Rasmiy sifat va eko-qadoq standarti'}</span>
+            </div>
+
+            <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2D4610] dark:text-[#FFFDF7]">
+              {isRu ? 'Стандарты O‘zST и эко-упаковка' : 'O‘zST davlat standarti va xavfsiz qadoq'}
+            </h3>
+
+            <p className="text-xs sm:text-sm text-[#425238] dark:text-[#C2D0C4] leading-relaxed">
+              {isRu
+                ? 'Вся наша фирменная упаковка маркирована государственным знаком O‘zST и международными символами бережного хранения и переработки.'
+                : 'Har bir Mo‘jiza 777 qutisi O‘zST davlat standarti, quruq va toza saqlash hamda qayta ishlanadigan xavfsiz eko-qadoq belgilari bilan himoyalangan.'}
+            </p>
+          </div>
+
+          <div className="flex-shrink-0 p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF7]/90 dark:bg-[#0D160F]/80 border border-[#C5A562]/45 shadow-sm">
+            <CertificationBadges className="h-7 sm:h-9 w-auto text-[#2D4610] dark:text-[#E5D3A3]" />
+          </div>
+        </div>
       </section>
 
       {/* 8. Vakansiyalar Bloki (Karyera va Jamoa) */}

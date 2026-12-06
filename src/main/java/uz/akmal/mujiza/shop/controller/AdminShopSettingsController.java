@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,6 +20,7 @@ import uz.akmal.mujiza.shop.service.ShopSettingsService;
  */
 @RestController
 @RequestMapping("/api/admin/settings")
+@PreAuthorize("hasRole('ADMIN')")
 @Tag(name = "Sozlamalar (admin)")
 @RequiredArgsConstructor
 public class AdminShopSettingsController {

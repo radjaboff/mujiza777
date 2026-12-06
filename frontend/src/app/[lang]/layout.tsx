@@ -123,15 +123,16 @@ export async function generateMetadata(
       icon: [
         { url: '/favicon.svg', type: 'image/svg+xml' },
         { url: '/favicon.ico', sizes: 'any' },
+        { url: '/favicon.png', type: 'image/png', sizes: '96x96' },
         { url: '/icon.png', type: 'image/png', sizes: '128x128' },
         { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
         { url: '/icon-512.png', type: 'image/png', sizes: '512x512' },
       ],
       apple: [
-        { url: '/apple-icon', sizes: '180x180', type: 'image/png' },
         { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+        { url: '/apple-icon', sizes: '180x180', type: 'image/png' },
       ],
-      shortcut: '/favicon.svg',
+      shortcut: '/favicon.ico',
     },
   };
 }

@@ -62,6 +62,9 @@ services:
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       # Guruh chatida tugmalar uchun Telegram user id lar. Shaxsiy chatda bo'sh qoldiring.
       TELEGRAM_ALLOWED_USER_IDS: ${TELEGRAM_ALLOWED_USER_IDS:-}
+      AI_ENABLED: ${AI_ENABLED:-true}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3-flash-preview}
       # Public proxy IP/CIDR. Leave unset so Tomcat keeps its private-network defaults.
       # When set, pass it as SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES. An empty value must not replace those defaults.
       TZ: Asia/Tashkent

@@ -1,6 +1,4 @@
-{$PUBLIC_DOMAIN}, www.{$PUBLIC_DOMAIN} {
-	encode zstd gzip
-
+(common_headers) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
 		X-Content-Type-Options "nosniff"
@@ -14,20 +12,79 @@
 	request_body {
 		max_size 15MB
 	}
+}
 
-	# To'g'ridan-to'g'ri backend API ga yo'naltirish (Node.js yuklamasini kamaytiradi va tezlikni oshiradi)
+# 1. Mijozlar uchun asosiy sayt: admin/kassa/monitor yo'llari tashqi domenda butunlay yopiladi
+{$PUBLIC_DOMAIN}, www.{$PUBLIC_DOMAIN} {
+	encode zstd gzip
+	import common_headers
+
+	@blocked_internal path /admin* /kassa* /monitor* /kiosk* /uz/kiosk* /ru/kiosk*
+	respond @blocked_internal 404
+
 	handle /api/* {
 		reverse_proxy backend:8081
 	}
 
-	# Mahalliy diskdagi rasmlar uchun backend ga yo'naltirish
 	handle /uploads/* {
 		reverse_proxy backend:8081
 	}
 
-	# Qolgan barcha sahifalar Next.js frontend ga uzatiladi
 	handle {
 		reverse_proxy frontend:3000
 	}
 }
 
+# 2. Admin / Xodimlar paneli: admin.mujiza777.uz
+admin.{$PUBLIC_DOMAIN} {
+	encode zstd gzip
+	import common_headers
+
+	handle /api/* {
+		reverse_proxy backend:8081
+	}
+
+	handle /uploads/* {
+		reverse_proxy backend:8081
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
+
+# 3. Do'kon kassasi (Kassir POS): kassa.mujiza777.uz
+kassa.{$PUBLIC_DOMAIN} {
+	encode zstd gzip
+	import common_headers
+
+	handle /api/* {
+		reverse_proxy backend:8081
+	}
+
+	handle /uploads/* {
+		reverse_proxy backend:8081
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
+
+# 4. Do'kon vitrina monitori: monitor.mujiza777.uz
+monitor.{$PUBLIC_DOMAIN} {
+	encode zstd gzip
+	import common_headers
+
+	handle /api/* {
+		reverse_proxy backend:8081
+	}
+
+	handle /uploads/* {
+		reverse_proxy backend:8081
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

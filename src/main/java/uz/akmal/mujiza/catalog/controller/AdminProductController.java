@@ -5,7 +5,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -17,9 +21,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import uz.akmal.mujiza.catalog.dto.ProductFilter;
+import uz.akmal.mujiza.catalog.dto.ProductImportResponse;
 import uz.akmal.mujiza.catalog.dto.ProductRequest;
 import uz.akmal.mujiza.catalog.dto.ProductResponse;
+import uz.akmal.mujiza.catalog.service.ProductExcelService;
 import uz.akmal.mujiza.catalog.service.ProductService;
 import uz.akmal.mujiza.common.PageResponse;
 
@@ -29,6 +36,7 @@ import uz.akmal.mujiza.common.PageResponse;
  */
 @RestController
 @RequestMapping("/api/admin/products")
+@PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
 @Tag(name = "Mahsulotlar (admin)")
 @RequiredArgsConstructor
 public class AdminProductController {
@@ -37,6 +45,11 @@ public class AdminProductController {
      * Mahsulotlar bo'yicha biznes mantiq.
      */
     private final ProductService productService;
+
+    /**
+     * Excel orqali mahsulot yuklash va shablon yaratish xizmati.
+     */
+    private final ProductExcelService productExcelService;
 
     /**
      * Admin uchun mahsulotlar ro'yxati (filtr, saralash va sahifalash bilan).
@@ -83,6 +96,7 @@ public class AdminProductController {
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Yangi mahsulot yaratish")
     public ProductResponse create(@Valid @RequestBody ProductRequest request) {
         return productService.create(request);
@@ -97,6 +111,7 @@ public class AdminProductController {
      * @return yangilangan mahsulot
      */
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Mahsulotni tahrirlash")
     public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
         return productService.update(id, request);
@@ -111,6 +126,7 @@ public class AdminProductController {
      * @return yangilangan mahsulot
      */
     @PatchMapping("/{id}/availability")
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
     @Operation(summary = "Mahsulotni mavjud / mavjud emas qilish")
     public ProductResponse updateAvailability(@PathVariable Long id, @RequestParam boolean available) {
         return productService.updateAvailability(id, available);
@@ -124,8 +140,34 @@ public class AdminProductController {
      */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Mahsulotni o'chirish")
     public void delete(@PathVariable Long id) {
         productService.delete(id);
+    }
+
+    /**
+     * Excel import uchun namuna .xlsx shablonini yuklab beradi.
+     */
+    @GetMapping("/import-template")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Mahsulotlar import shabloni (.xlsx)")
+    public ResponseEntity<byte[]> downloadImportTemplate() {
+        byte[] data = productExcelService.generateImportTemplate();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"mahsulotlar-shablon.xlsx\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(data);
+    }
+
+    /**
+     * Excel (.xlsx) fayldan mahsulotlarni ommaviy yuklaydi.
+     */
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Excel fayldan mahsulotlar yuklash")
+    public ProductImportResponse importProducts(@RequestParam("file") MultipartFile file) {
+        return productExcelService.importFromExcel(file);
     }
 }

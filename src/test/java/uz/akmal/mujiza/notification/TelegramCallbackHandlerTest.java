@@ -64,7 +64,8 @@ class TelegramCallbackHandlerTest {
                 "Ali", "+998901234567", null, null, "Toshkent", null, null,
                 uz.akmal.mujiza.order.enums.PaymentMethod.CASH, null, java.util.List.of(), 100_000L, 20_000L, 120_000L,
                 null, null, null, java.util.List.of(), java.time.LocalDateTime.now(), java.time.LocalDateTime.now(),
-                null, 0L, null, null, null, false, false, null, null, null, null
+                null, 0L, null, null, null, false, false, null, null, null, null,
+                uz.akmal.mujiza.order.enums.OrderSource.ONLINE, null
         );
         when(orders.getById(5L)).thenReturn(response);
     }

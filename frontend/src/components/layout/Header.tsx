@@ -264,7 +264,7 @@ export const Header: React.FC<HeaderProps> = ({ locale, initialSettings }) => {
             {/* 1. Chap tomonda: Brend Logo (Kattaroq, bilarli va salobatli) */}
             <div className="flex items-center flex-shrink-0 py-1">
               <Link href={`/${locale}`} prefetch={true} className="flex-shrink-0 group hover:opacity-95 transition-opacity">
-                <LogoHorizontal className="h-10 sm:h-12 lg:h-16 w-auto" />
+                <LogoHorizontal className="h-12 sm:h-14 lg:h-[72px] w-auto" />
               </Link>
             </div>
 

@@ -6,6 +6,7 @@ import uz.akmal.mujiza.order.dto.PublicDeliverySlotResponse;
 import uz.akmal.mujiza.order.dto.SlotReservation;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -70,4 +71,12 @@ public interface DeliverySlotService {
      * @return band qilingan oyna ma'lumoti (yaroqsiz bo'lsa BusinessException)
      */
     SlotReservation reserve(Long slotId, LocalDate date, int prepMinutes);
+
+    /**
+     * Berilgan tayyorlanish vaqtiga (ish soatlarini hisobga olib) eng erta tayyor bo'lish vaqtini qaytaradi.
+     *
+     * @param prepMinutes buyurtmadagi eng uzoq tayyorlanish vaqti, daqiqalarda
+     * @return eng erta tayyor bo'lish vaqti
+     */
+    LocalDateTime calculateEarliestReadyAt(int prepMinutes);
 }

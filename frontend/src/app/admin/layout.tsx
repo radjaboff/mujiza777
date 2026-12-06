@@ -29,7 +29,8 @@ import {
   Sliders,
   Users,
   ScrollText,
-  ChevronRight
+  ChevronRight,
+  Wallet
 } from 'lucide-react';
 import { LogoEmblem } from '../../components/ui/Logo';
 import { playNewOrderChime } from '../../lib/audio';
@@ -52,7 +53,23 @@ export default function AdminLayout({
     // Admin ma'lumotlarini tekshirish
     apiClient<{ username: string; fullName: string; role: string }>('/api/admin/auth/me')
       .then((data) => {
-        if (data && data.username) setUser(data);
+        if (!data || !data.username) {
+          router.replace('/admin/login');
+          return;
+        }
+        if (data.role === 'CASHIER') {
+          router.replace('/kassa');
+          return;
+        }
+        if (data.role === 'MONITOR') {
+          router.replace('/monitor');
+          return;
+        }
+        if (data.role !== 'ADMIN' && data.role !== 'STAFF') {
+          router.replace('/admin/login');
+          return;
+        }
+        setUser(data);
       })
       .catch(() => {
         router.replace('/admin/login');
@@ -89,6 +106,7 @@ export default function AdminLayout({
     { href: '/admin/content', label: 'Sayt dizayni va rasmlar', icon: <Palette className="w-5 h-5 text-amber-300" /> },
     { href: '/admin/vacancies', label: 'Vakansiyalar (Karyera)', icon: <Briefcase className="w-5 h-5" /> },
     ...(isAdmin ? [
+      { href: '/admin/kassa', label: 'Kassa hisoboti', icon: <Wallet className="w-5 h-5 text-emerald-300" /> },
       { href: '/admin/analytics', label: 'Tahlil va Statistika', icon: <BarChart3 className="w-5 h-5 text-emerald-300" /> },
       { href: '/admin/promo-codes', label: 'Promokodlar', icon: <Tag className="w-5 h-5" /> },
       { href: '/admin/delivery-slots', label: 'Vaqt oynalari', icon: <Clock className="w-5 h-5" /> },
@@ -107,7 +125,7 @@ export default function AdminLayout({
     { href: '/admin', label: 'Buyurtma', icon: ShoppingBag },
     { href: '/admin/products', label: 'Mahsulot', icon: ChefHat },
     { href: '/admin/catering-requests', label: 'To‘ylar', icon: Crown },
-    ...(isAdmin ? [{ href: '/admin/analytics', label: 'Tahlil', icon: BarChart3 }] : [{ href: '/admin/categories', label: 'Toifalar', icon: Layers }]),
+    ...(isAdmin ? [{ href: '/admin/kassa', label: 'Kassa hisob', icon: Wallet }] : [{ href: '/admin/categories', label: 'Toifalar', icon: Layers }]),
   ];
 
   if (pathname === '/admin/login') return <>{children}</>;
@@ -117,10 +135,10 @@ export default function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#F4EFE6] flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#F4EFE6] flex flex-col md:flex-row print:block print:min-h-0 print:bg-white">
       
       {/* 1. Mobil Header (Sticky tepa qator) */}
-      <header className="md:hidden bg-[#244B2B] text-white px-4 py-3 flex items-center justify-between border-b border-[#345B3A] sticky top-0 z-40 shadow-sm">
+      <header className="md:hidden bg-[#244B2B] text-white px-4 py-3 flex items-center justify-between border-b border-[#345B3A] sticky top-0 z-40 shadow-sm print:hidden">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -184,7 +202,7 @@ export default function AdminLayout({
       <aside
         className={`${
           mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-        } fixed md:static inset-y-0 left-0 z-50 w-72 max-w-[85vw] md:w-64 bg-[#244B2B] text-white flex flex-col justify-between transition-transform duration-300 ease-out border-r border-[#345B3A] shadow-2xl md:shadow-none h-full max-h-screen`}
+        } fixed md:static inset-y-0 left-0 z-50 w-72 max-w-[85vw] md:w-64 bg-[#244B2B] text-white flex flex-col justify-between transition-transform duration-300 ease-out border-r border-[#345B3A] shadow-2xl md:shadow-none h-full max-h-screen print:hidden`}
       >
         {/* Drawer Bosh qismi */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[#345B3A] flex-shrink-0">
@@ -216,6 +234,8 @@ export default function AdminLayout({
               <Link
                 key={item.href}
                 href={item.href}
+                target={(item as any).external ? '_blank' : undefined}
+                rel={(item as any).external ? 'noopener noreferrer' : undefined}
                 onClick={() => setMobileSidebarOpen(false)}
                 className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all active:scale-[0.98] ${
                   isActive
@@ -278,14 +298,14 @@ export default function AdminLayout({
       </aside>
 
       {/* 4. Asosiy kontent maydoni */}
-      <main className="flex-1 overflow-y-auto p-3.5 sm:p-6 lg:p-8 pb-24 md:pb-8">
+      <main className="flex-1 overflow-y-auto p-3.5 sm:p-6 lg:p-8 pb-24 md:pb-8 print:p-0 print:overflow-visible">
         {children}
       </main>
 
       {/* 5. Mobil Pastki Navigatsiya Paneli (Bottom Tab Bar) */}
       <nav
         aria-label="Mobil tezkor navigatsiya"
-        className="md:hidden fixed bottom-0 inset-x-0 bg-[#1D3C23]/95 backdrop-blur-md border-t border-[#345B3A] z-40 px-2 py-1.5 flex items-center justify-around text-white shadow-2xl safe-area-bottom"
+        className="md:hidden fixed bottom-0 inset-x-0 bg-[#1D3C23]/95 backdrop-blur-md border-t border-[#345B3A] z-40 px-2 py-1.5 flex items-center justify-around text-white shadow-2xl safe-area-bottom print:hidden"
       >
         {bottomNavItems.map((item) => {
           const isActive = pathname === item.href;

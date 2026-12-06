@@ -295,7 +295,7 @@ public class OrderServiceImpl implements OrderService {
         order.setTotalAmount(Math.addExact(payableItems, order.getDeliveryFee()));
 
         // 9) Taxminiy tayyor bo'lish vaqti, boshlang'ich holat va tarixga birinchi yozuv
-        order.setEstimatedReadyAt(LocalDateTime.now(SHOP_ZONE).plusMinutes(maxPrepMinutes));
+        order.setEstimatedReadyAt(slotService.calculateEarliestReadyAt(maxPrepMinutes));
         // Vaqt oynasi tanlangan bo'lsa, tayyor bo'lish vaqti oyna boshlanishi hisoblanadi
         if (reservation != null) {
             order.setEstimatedReadyAt(reservation.startAt());
@@ -821,7 +821,9 @@ public class OrderServiceImpl implements OrderService {
             Category category = product.getCategory();
             boolean categoryVisible = !Boolean.TRUE.equals(category.getIsDeleted())
                     && Boolean.TRUE.equals(category.getIsActive());
-            if (!Boolean.TRUE.equals(product.getIsAvailable()) || !categoryVisible) {
+            if (!Boolean.TRUE.equals(product.getIsAvailable())
+                    || Boolean.TRUE.equals(product.getPosOnly())
+                    || !categoryVisible) {
                 throw new BusinessException("«" + product.getNameUz() + "» hozir mavjud emas");
             }
             // Miqdor chegaradan oshmasligi, eng kamidan kam bo'lmasligi va qadamga mos bo'lishi kerak

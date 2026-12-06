@@ -64,4 +64,11 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
      * @return kategoriyada kamida bitta mahsulot bo'lsa true
      */
     boolean existsByCategoryIdAndIsDeletedFalse(Long categoryId);
+
+    /**
+     * Sotuvda mavjud bo'lgan barcha o'chirilmagan mahsulotlar ro'yxati (AI maslahatchi uchun).
+     *
+     * @return mavjud mahsulotlar
+     */
+    java.util.List<Product> findByIsDeletedFalseAndIsAvailableTrue();
 }

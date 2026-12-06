@@ -33,7 +33,7 @@ class OrderExcelExporterTest {
                 .thenReturn(new PageImpl<>(List.of(
                         order("=HYPERLINK(\"http://evil\")", "+998901112233"),
                         order("Akmal", "901112233"))));
-        byte[] bytes = new OrderExcelExporter(repository).export(new OrderFilter(null, null, null, null, null));
+        byte[] bytes = new OrderExcelExporter(repository).export(new OrderFilter(null, null, null, null, null, null));
 
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
             assertThat(workbook.getSheetAt(0).getRow(1).getCell(5).getStringCellValue())

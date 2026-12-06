@@ -241,6 +241,10 @@ public class ProductServiceImpl implements ProductService {
         // Mahsulotni slug bo'yicha topamiz (o'chirilgan bo'lsa topilmaydi)
         Product product = productRepository.findBySlugAndIsDeletedFalse(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("Mahsulot topilmadi"));
+        // Faqat do'kon kassasi (POS) uchun mo'ljallangan mahsulot saytda ko'rinmaydi
+        if (Boolean.TRUE.equals(product.getPosOnly())) {
+            throw new ResourceNotFoundException("Mahsulot topilmadi");
+        }
         // Kategoriyasi o'chirilgan yoki yashirilgan bo'lsa, mahsulot ham mijozga ko'rinmaydi
         Category category = product.getCategory();
         if (Boolean.TRUE.equals(category.getIsDeleted()) || !Boolean.TRUE.equals(category.getIsActive())) {

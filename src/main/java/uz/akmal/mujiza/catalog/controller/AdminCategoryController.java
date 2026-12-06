@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,6 +27,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/admin/categories")
+@PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
 @Tag(name = "Kategoriyalar (admin)")
 @RequiredArgsConstructor
 public class AdminCategoryController {
@@ -42,6 +44,7 @@ public class AdminCategoryController {
      * @return kategoriyalar ro'yxati
      */
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'STAFF', 'CASHIER')")
     @Operation(summary = "Barcha kategoriyalar (admin)")
     public List<CategoryResponse> getAll() {
         return categoryService.getAll();
@@ -71,6 +74,7 @@ public class AdminCategoryController {
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Yangi kategoriya yaratish")
     public CategoryResponse create(@Valid @RequestBody CategoryRequest request) {
         return categoryService.create(request);
@@ -85,6 +89,7 @@ public class AdminCategoryController {
      * @return yangilangan kategoriya
      */
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Kategoriyani tahrirlash")
     public CategoryResponse update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
         return categoryService.update(id, request);
@@ -98,6 +103,7 @@ public class AdminCategoryController {
      */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Kategoriyani o'chirish")
     public void delete(@PathVariable Long id) {
         categoryService.delete(id);

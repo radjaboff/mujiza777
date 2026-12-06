@@ -37,6 +37,9 @@ public final class OrderSpecifications {
             if (filter.orderType() != null) {
                 specs.add(typeEquals(filter));
             }
+            if (filter.orderSource() != null) {
+                specs.add((root, query, cb) -> cb.equal(root.get("orderSource"), filter.orderSource()));
+            }
             if (filter.search() != null && !filter.search().isBlank()) {
                 specs.add(searchContains(filter.search()));
             }

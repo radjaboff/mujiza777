@@ -20,10 +20,18 @@ export default function AdminLoginPage() {
     setIsLoading(true);
 
     try {
-      await apiClient('/api/admin/auth/login', {
+      const profile = await apiClient<{ role?: string }>('/api/admin/auth/login', {
         method: 'POST',
         body: JSON.stringify({ username: username.trim(), password }),
       });
+      if (profile?.role === 'CASHIER') {
+        router.push('/kassa');
+        return;
+      }
+      if (profile?.role === 'MONITOR') {
+        router.push('/monitor');
+        return;
+      }
       router.push('/admin');
     } catch (err: any) {
       setIsLoading(false);

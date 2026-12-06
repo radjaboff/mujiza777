@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { Heart, Plus, Minus, Clock, Sparkles, Check, Eye } from 'lucide-react';
+import { Heart, Plus, Minus, Clock, Sparkles, Check, Eye, Zap } from 'lucide-react';
 import { ProductCard as ProductCardType } from '../../lib/api/types';
 import { formatCurrency, formatQuantity, formatPrepTime } from '../../lib/format';
 import { useCartStore } from '../../stores/cart';
@@ -191,12 +191,23 @@ export const ProductCard: React.FC<Props> = ({ product, locale, priority = false
           />
         </motion.button>
 
-        {/* Tayyorlanish vaqti belgisi */}
+        {/* Tayyorlanish vaqti / Tezkor mavjudlik belgisi */}
         {product.isAvailable && (
-          <div className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2 z-10 px-1.5 sm:px-2 py-0.5 rounded-md bg-white/90 dark:bg-[#1A281E]/90 backdrop-blur-sm text-[#1C261E] dark:text-[#F5F2EA] text-[9px] sm:text-[10px] font-semibold flex items-center gap-1 shadow-xs border border-transparent dark:border-[#28392B]">
-            <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#244B2B] dark:text-[#4ADE80]" />
-            <span>{formatPrepTime(product.prepTimeMinutes, locale)}</span>
-          </div>
+          product.prepTimeMinutes === 0 ? (
+            <div className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2 z-10 px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-50/95 dark:bg-[#132A1B]/95 backdrop-blur-sm text-emerald-800 dark:text-[#4ADE80] text-[9px] sm:text-[10px] font-bold flex items-center gap-1 shadow-xs border border-emerald-200/80 dark:border-emerald-700/50">
+              <Zap className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-emerald-600 dark:text-[#4ADE80]" />
+              <span>{locale === 'ru' ? 'Готово · Быстро' : 'Tayyor · Tezkor'}</span>
+            </div>
+          ) : (
+            <div className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2 z-10 px-1.5 sm:px-2 py-0.5 rounded-md bg-[#FAF6EC]/95 dark:bg-[#1E2418]/95 backdrop-blur-sm text-[#7A5912] dark:text-[#E5C358] text-[9px] sm:text-[10px] font-semibold flex items-center gap-1 shadow-xs border border-[#DFC17B]/60 dark:border-[#8E6D25]/50">
+              <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#AA820A] dark:text-[#E5C358]" />
+              <span>
+                {locale === 'ru'
+                  ? `На заказ · ${formatPrepTime(product.prepTimeMinutes, locale)}`
+                  : `Zakazga · ${formatPrepTime(product.prepTimeMinutes, locale)}`}
+              </span>
+            </div>
+          )
         )}
       </Link>
 

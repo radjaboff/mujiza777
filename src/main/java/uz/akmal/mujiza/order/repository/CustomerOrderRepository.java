@@ -7,9 +7,12 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import uz.akmal.mujiza.order.entity.CustomerOrder;
+import uz.akmal.mujiza.order.enums.OrderSource;
 import uz.akmal.mujiza.order.enums.OrderStatus;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -121,6 +124,14 @@ public interface CustomerOrderRepository
     java.util.List<SlotUsage> countSlotUsage(@Param("slotIds") java.util.Collection<Long> slotIds,
                                              @Param("date") LocalDate date,
                                              @Param("cancelled") OrderStatus cancelled);
+
+    /** Berilgan vaqt oralig'idagi bekor qilinmagan buyurtmalarni eng yangisidan boshlab qaytaradi (POS kassa hisoboti uchun). */
+    List<CustomerOrder> findAllByCreatedAtGreaterThanEqualAndCreatedAtLessThanAndStatusNotOrderByCreatedAtDescIdDesc(
+            LocalDateTime fromAt, LocalDateTime toAt, OrderStatus cancelled);
+
+    /** Faqat belgilangan manbadagi (masalan, POS) bekor qilinmagan sotuvlarni vaqt oralig'ida qaytaradi. */
+    List<CustomerOrder> findAllByOrderSourceAndCreatedAtGreaterThanEqualAndCreatedAtLessThanAndStatusNotOrderByCreatedAtDescIdDesc(
+            OrderSource orderSource, LocalDateTime fromAt, LocalDateTime toAt, OrderStatus cancelled);
 
     interface SlotUsage {
         Long getSlotId();

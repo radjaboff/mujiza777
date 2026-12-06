@@ -34,8 +34,9 @@ public final class ProductSpecifications {
      */
     public static Specification<Product> forPublic(ProductFilter filter) {
         List<Specification<Product>> specs = new ArrayList<>();
-        // Har doim: mahsulot o'chirilmagan va kategoriyasi mijozga ko'rinadigan bo'lishi kerak
+        // Har doim: mahsulot o'chirilmagan, faqat kassa uchun emas va kategoriyasi mijozga ko'rinadigan bo'lishi kerak
         specs.add(notDeleted());
+        specs.add(notPosOnly());
         specs.add(categoryVisible());
         // Filtrdagi qolgan shartlarni qo'shamiz
         addFilterConditions(specs, filter);
@@ -112,6 +113,13 @@ public final class ProductSpecifications {
      */
     private static Specification<Product> notDeleted() {
         return (root, query, cb) -> cb.isFalse(root.get("isDeleted"));
+    }
+
+    /**
+     * Shart: mahsulot saytga ruxsat etilgan (faqat do'kon kassasi uchun yashirilmagan).
+     */
+    private static Specification<Product> notPosOnly() {
+        return (root, query, cb) -> cb.isFalse(root.get("posOnly"));
     }
 
     /**

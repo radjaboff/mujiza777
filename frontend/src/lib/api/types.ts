@@ -61,6 +61,7 @@ export interface ProductCard {
   imageUrl: string | null;
   prepTimeMinutes: number; // 0 = hozir tayyor
   isAvailable: boolean;
+  posOnly?: boolean;
   isPopular: boolean;
   isNew: boolean;
   allergens: Allergen[];
@@ -308,7 +309,7 @@ export interface OrderCreate {
 }
 
 export interface OrderItemResponse {
-  productId: number;
+  productId: number | null;
   name: string;
   quantity: number;
   unitType: UnitType;
@@ -357,6 +358,8 @@ export interface Order {
   recipientPhone?: string | null;
   giftMessage?: string | null;
   cake?: CakeDetails | null;
+  orderSource?: 'ONLINE' | 'POS';
+  cashierUsername?: string | null;
 }
 
 export interface PageResponse<T> {
@@ -387,7 +390,7 @@ export interface AdminUser {
   id?: number;
   username: string;
   fullName: string;
-  role: 'ADMIN' | 'STAFF' | 'COURIER';
+  role: 'ADMIN' | 'STAFF' | 'CASHIER' | 'MONITOR' | 'COURIER';
   isActive?: boolean;
   lastLoginAt?: string | null;
   createdAt?: string;
@@ -479,3 +482,112 @@ export interface AdminProductCreate {
   imageUrl?: string | null;
   imageUrls: string[];
 }
+
+export interface AiCakeRecommendation {
+  id: number;
+  name: string;
+  slug: string;
+  price: number;
+  oldPrice?: number | null;
+  imageUrl?: string | null;
+  weightLabel?: string | null;
+  description?: string | null;
+  matchReason?: string | null;
+}
+
+export interface AiChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AiChatRequest {
+  message: string;
+  history?: AiChatMessage[];
+}
+
+export interface AiChatResponse {
+  replyText: string;
+  recommendedCakes: AiCakeRecommendation[];
+}
+
+export interface ProductImportResult {
+  createdCount: number;
+  skippedCount: number;
+  errors: string[];
+}
+
+export interface PosSaleItemRequest {
+  productId?: number | null;
+  customName?: string;
+  unitPrice?: number;
+  unitType?: UnitType;
+  quantity: number;
+}
+
+export interface PosSaleCreateRequest {
+  branchId?: number;
+  paymentMethod: PaymentMethod;
+  customerName?: string;
+  customerPhone?: string;
+  discountAmount?: number;
+  comment?: string;
+  items: PosSaleItemRequest[];
+}
+
+export interface PosSaleResponse {
+  id: number;
+  orderNumber: string;
+  paymentMethod: PaymentMethod;
+  customerName: string;
+  customerPhone: string;
+  branchName: string | null;
+  itemsTotal: number;
+  discountAmount: number;
+  totalAmount: number;
+  cashierUsername: string | null;
+  comment: string | null;
+  items: OrderItemResponse[];
+  createdAt: string;
+}
+
+export interface PosSummaryResponse {
+  date: string;
+  posCount: number;
+  posTotalAmount: number;
+  posCashAmount: number;
+  posCardAmount: number;
+  onlineCompletedAmount: number;
+  combinedTotalAmount: number;
+  recentSales: PosSaleResponse[];
+}
+
+export interface PosCashierBreakdown {
+  cashierUsername: string;
+  count: number;
+  cashAmount: number;
+  cardAmount: number;
+  totalAmount: number;
+}
+
+export interface PosBranchBreakdown {
+  branchName: string;
+  count: number;
+  cashAmount: number;
+  cardAmount: number;
+  totalAmount: number;
+}
+
+export interface PosReportResponse {
+  from: string;
+  to: string;
+  posCount: number;
+  posTotalAmount: number;
+  posCashAmount: number;
+  posCardAmount: number;
+  posDiscountTotal: number;
+  averageCheck: number;
+  cashiers: PosCashierBreakdown[];
+  branches: PosBranchBreakdown[];
+  sales: PosSaleResponse[];
+}
+

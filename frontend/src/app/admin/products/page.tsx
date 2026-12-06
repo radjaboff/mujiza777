@@ -17,10 +17,15 @@ import {
   X,
   Sparkles,
   Star,
-  ImageIcon
+  ImageIcon,
+  Clock,
+  Zap,
+  Store,
+  FileSpreadsheet,
+  Download
 } from 'lucide-react';
-import { ProductCard, UnitType, PageResponse } from '../../../lib/api/types';
-import { formatCurrency } from '../../../lib/format';
+import { ProductCard, UnitType, ProductImportResult } from '../../../lib/api/types';
+import { formatCurrency, formatPrepTime } from '../../../lib/format';
 import { apiClient } from '../../../lib/api/client';
 import { uploadImageFile } from '../../../lib/api/upload';
 
@@ -31,7 +36,7 @@ type AdminProduct = {
   oldPrice: number | null; discountEndsAt: string | null; weightLabel: string | null;
   imageUrl: string | null; imageUrls?: string[]; ingredientsUz?: string | null;
   ingredientsRu?: string | null; calories?: number | null; shelfLifeHours?: number | null;
-  prepTimeMinutes: number; isAvailable: boolean; isPopular: boolean; isNew: boolean;
+  prepTimeMinutes: number; isAvailable: boolean; posOnly?: boolean; isPopular: boolean; isNew: boolean;
   sortOrder?: number; allergens: ProductCard['allergens']; dietTags: ProductCard['dietTags'];
   unitType: UnitType; minQuantity: number; quantityStep: number;
 };
@@ -57,6 +62,7 @@ function toProductRequest(product: AdminProduct, overrides: Partial<AdminProduct
     shelfLifeHours: value.shelfLifeHours,
     prepTimeMinutes: value.prepTimeMinutes,
     isAvailable: value.isAvailable,
+    posOnly: Boolean(value.posOnly),
     isPopular: value.isPopular,
     isNew: value.isNew,
     sortOrder: value.sortOrder || 0,
@@ -72,9 +78,17 @@ export default function AdminProductsPage() {
   const [products, setProducts] = useState<ProductCard[]>([]);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [search, setSearch] = useState('');
+  const [visibilityFilter, setVisibilityFilter] = useState<'ALL' | 'WEB' | 'POS_ONLY'>('ALL');
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductCard | null>(null);
+
+  // Excel import modal holatlari
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importResult, setImportResult] = useState<ProductImportResult | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const excelInputRef = useRef<HTMLInputElement>(null);
 
   // Forma holatlari
   const [name, setName] = useState('');
@@ -85,6 +99,9 @@ export default function AdminProductsPage() {
   const [weightLabel, setWeightLabel] = useState('1 kg');
   const [unitType, setUnitType] = useState<UnitType>('PIECE');
   const [imageUrl, setImageUrl] = useState<string>('');
+  const [prepTimeMinutes, setPrepTimeMinutes] = useState<number>(0);
+  const [isAvailable, setIsAvailable] = useState<boolean>(true);
+  const [posOnly, setPosOnly] = useState<boolean>(false);
   const [isPopular, setIsPopular] = useState(false);
   const [isNew, setIsNew] = useState(true);
   const [isDailyDeal, setIsDailyDeal] = useState(false);
@@ -96,10 +113,10 @@ export default function AdminProductsPage() {
     try {
       const [categoryData, productData] = await Promise.all([
         apiClient<AdminCategory[]>('/api/admin/categories'),
-        apiClient<PageResponse<AdminProduct> | AdminProduct[]>('/api/admin/products?size=100'),
+        apiClient<AdminProduct[]>('/api/admin/pos/products'),
       ]);
       setCategories(categoryData);
-      const records = Array.isArray(productData) ? productData : productData.content;
+      const records = Array.isArray(productData) ? productData : [];
       setProducts(records.map((item) => ({
         id: item.id,
         name: item.nameUz,
@@ -112,6 +129,7 @@ export default function AdminProductsPage() {
         imageUrl: item.imageUrl,
         prepTimeMinutes: item.prepTimeMinutes,
         isAvailable: item.isAvailable,
+        posOnly: Boolean(item.posOnly),
         isPopular: item.isPopular,
         isNew: item.isNew,
         allergens: item.allergens || [],
@@ -143,6 +161,9 @@ export default function AdminProductsPage() {
     setWeightLabel('1 kg');
     setUnitType(categorySlug === 'pishiriqlar' ? 'KG' : 'PIECE');
     setImageUrl('');
+    setPrepTimeMinutes(0);
+    setIsAvailable(true);
+    setPosOnly(false);
     setIsPopular(false);
     setIsNew(true);
     setIsDailyDeal(false);
@@ -160,6 +181,9 @@ export default function AdminProductsPage() {
     setWeightLabel(prod.weightLabel || '');
     setUnitType(prod.unitType || 'PIECE');
     setImageUrl(prod.imageUrl || '');
+    setPrepTimeMinutes(prod.prepTimeMinutes ?? 0);
+    setIsAvailable(prod.isAvailable ?? true);
+    setPosOnly(Boolean(prod.posOnly));
     setIsPopular(Boolean(prod.isPopular));
     setIsNew(Boolean(prod.isNew));
     setIsDailyDeal(Boolean(prod.oldPrice && prod.oldPrice > prod.price));
@@ -255,10 +279,13 @@ export default function AdminProductsPage() {
       return;
     }
 
+    const cleanNameUz = name.trim();
+    const cleanNameRu = nameRu.trim() || cleanNameUz;
+
     const productFields = {
       categoryId: category.id,
-      nameUz: name.trim(),
-      nameRu: nameRu.trim(),
+      nameUz: cleanNameUz,
+      nameRu: cleanNameRu,
       slug: editingProduct?.slug || undefined,
       price: Number(price),
       oldPrice: calculatedOldPrice,
@@ -273,8 +300,9 @@ export default function AdminProductsPage() {
       unitType,
       minQuantity: unitType === 'KG' ? 0.5 : 1,
       quantityStep: unitType === 'KG' ? 0.5 : 1,
-      prepTimeMinutes: 30,
-      isAvailable: true,
+      prepTimeMinutes: Math.max(0, Math.round(Number(prepTimeMinutes) || 0)),
+      isAvailable,
+      posOnly,
       isPopular,
       isNew,
       allergens: [] as ProductCard['allergens'],
@@ -301,9 +329,42 @@ export default function AdminProductsPage() {
     }
   };
 
-  const filtered = products.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const handleExcelImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsImporting(true);
+    setImportError(null);
+    setImportResult(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/admin/products/import', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setImportError(data?.message || 'Excel faylni yuklab bo‘lmadi');
+        return;
+      }
+      setImportResult(data as ProductImportResult);
+      await fetchProducts();
+    } catch {
+      setImportError('Tarmoq xatosi: Excel faylni yuborib bo‘lmadi.');
+    } finally {
+      setIsImporting(false);
+      if (excelInputRef.current) excelInputRef.current.value = '';
+    }
+  };
+
+  const filtered = products.filter((p) => {
+    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
+    if (!matchesSearch) return false;
+    if (visibilityFilter === 'WEB' && p.posOnly) return false;
+    if (visibilityFilter === 'POS_ONLY' && !p.posOnly) return false;
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -319,18 +380,33 @@ export default function AdminProductsPage() {
           </p>
         </div>
 
-        <button
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#244B2B] text-white hover:bg-[#1A3720] font-bold text-xs sm:text-sm shadow-md transition-all self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4 text-[#D4AF37]" />
-          <span>Yangi mahsulot qo‘shish</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setImportResult(null);
+              setImportError(null);
+              setIsImportModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white border border-[#E9E5DD] text-[#244B2B] hover:bg-[#F4EFE6] font-bold text-xs sm:text-sm shadow-xs transition-all cursor-pointer"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+            <span>Exceldan yuklash</span>
+          </button>
+
+          <button
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#244B2B] text-white hover:bg-[#1A3720] font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4 text-[#D4AF37]" />
+            <span>Yangi mahsulot qo‘shish</span>
+          </button>
+        </div>
       </div>
 
-      {/* Qidiruv va Yangilash */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-md">
+      {/* Qidiruv, ko'rinish filtri va Yangilash */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px] max-w-md">
           <Search className="w-4 h-4 text-[#8C9B90] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -339,6 +415,27 @@ export default function AdminProductsPage() {
             placeholder="Mahsulot nomi bo‘yicha qidirish..."
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E9E5DD] text-xs sm:text-sm bg-white focus:outline-none focus:border-[#244B2B]"
           />
+        </div>
+
+        <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-[#E9E5DD]">
+          {[
+            { id: 'ALL', label: 'Barchasi' },
+            { id: 'WEB', label: 'Sayt + Kassa' },
+            { id: 'POS_ONLY', label: 'Faqat kassa' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setVisibilityFilter(tab.id as 'ALL' | 'WEB' | 'POS_ONLY')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                visibilityFilter === tab.id
+                  ? 'bg-[#244B2B] text-white shadow-2xs'
+                  : 'text-[#596B5E] hover:text-[#1C261E]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         <button
@@ -396,6 +493,23 @@ export default function AdminProductsPage() {
                     {prod.isNew && (
                       <span className="px-1.5 py-0.5 rounded bg-[#244B2B]/20 text-[#244B2B] font-bold text-[10px]">
                         ✦ Yangi
+                      </span>
+                    )}
+                    {prod.posOnly && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-200">
+                        <Store className="w-2.5 h-2.5" />
+                        <span>Faqat kassa</span>
+                      </span>
+                    )}
+                    {prod.prepTimeMinutes === 0 ? (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">
+                        <Zap className="w-2.5 h-2.5" />
+                        <span>Tayyor</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
+                        <Clock className="w-2.5 h-2.5" />
+                        <span>{formatPrepTime(prod.prepTimeMinutes, 'uz')}</span>
                       </span>
                     )}
                   </div>
@@ -514,6 +628,23 @@ export default function AdminProductsPage() {
                               🔥 Kun taklifi
                             </span>
                           )}
+                          {prod.posOnly && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-200">
+                        <Store className="w-2.5 h-2.5" />
+                        <span>Faqat kassa</span>
+                      </span>
+                    )}
+                    {prod.prepTimeMinutes === 0 ? (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">
+                              <Zap className="w-2.5 h-2.5" />
+                              <span>Tayyor</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
+                              <Clock className="w-2.5 h-2.5" />
+                              <span>Zakazga · {formatPrepTime(prod.prepTimeMinutes, 'uz')}</span>
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -630,7 +761,7 @@ export default function AdminProductsPage() {
               {/* RASM YUKLASH BLOKI (Kompyuterdan / Telefonda tanlash) */}
               <div className="space-y-2">
                 <label className="block text-xs font-bold text-[#1C261E]">
-                  Mahsulot fotosurati
+                  Mahsulot fotosurati <span className="font-normal text-[#8C9B90]">(ixtiyoriy — kassada rasmisiz ham sotilaveradi)</span>
                 </label>
                 
                 <input
@@ -725,9 +856,29 @@ export default function AdminProductsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1C261E] mb-1">Mahsulot nomi (Ruscha) *</label>
-                <input type="text" required value={nameRu} onChange={(e) => setNameRu(e.target.value)} placeholder="Название товара" className="w-full rounded-xl border border-[#E9E5DD] px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#244B2B]" />
+                <label className="block text-xs font-bold text-[#1C261E] mb-1">
+                  Mahsulot nomi (Ruscha) <span className="font-normal text-[#8C9B90]">(ixtiyoriy)</span>
+                </label>
+                <input type="text" value={nameRu} onChange={(e) => setNameRu(e.target.value)} placeholder="Bo‘sh qoldirsangiz o‘zbekchasidan olinadi" className="w-full rounded-xl border border-[#E9E5DD] px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#244B2B]" />
               </div>
+
+              {/* Faqat kassa (Saytda yashirin) belgisi */}
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-purple-50/70 border border-purple-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={posOnly}
+                  onChange={(e) => setPosOnly(e.target.checked)}
+                  className="w-4 h-4 mt-0.5 accent-purple-700 rounded cursor-pointer"
+                />
+                <div className="text-xs leading-snug">
+                  <span className="font-bold text-purple-900 block">
+                    🏪 Faqat do‘kon kassasi (POS) uchun
+                  </span>
+                  <span className="text-[11px] text-purple-700">
+                    Belgilansa, mahsulot saytdagi mijozlarga ko‘rinmaydi — faqat sotuvchi kassasida chiqadi.
+                  </span>
+                </div>
+              </label>
 
               {/* Kategoriya Tanlash */}
               <div>
@@ -811,6 +962,84 @@ export default function AdminProductsPage() {
                     placeholder="Masalan: 1.2 kg yoki 6 dona"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E5DD] text-xs sm:text-sm focus:outline-none focus:border-[#244B2B]"
                   />
+                </div>
+              </div>
+
+              {/* Tayyorlanish vaqti va Sotuvda mavjudligi */}
+              <div className="p-3.5 rounded-2xl bg-[#FBF9F4] border border-[#E9E5DD] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-[#1C261E] flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span>Tayyorlanish vaqti / holati</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-bold text-[#1C261E] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isAvailable}
+                      onChange={(e) => setIsAvailable(e.target.checked)}
+                      className="w-4 h-4 accent-[#244B2B] rounded cursor-pointer"
+                    />
+                    <span className={isAvailable ? 'text-emerald-700' : 'text-rose-700'}>
+                      {isAvailable ? 'Sotuvda mavjud' : 'Tugagan'}
+                    </span>
+                  </label>
+                </div>
+
+                {/* Tezkor tanlov tugmalari */}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: '⚡ Do‘konda tayyor (0)', minutes: 0 },
+                    { label: '1 soat', minutes: 60 },
+                    { label: '2 soat', minutes: 120 },
+                    { label: '4 soat', minutes: 240 },
+                    { label: '6 soat', minutes: 360 },
+                    { label: '10 soat', minutes: 600 },
+                    { label: '1 ish kuni (13 soat)', minutes: 780 },
+                  ].map((preset) => {
+                    const active = prepTimeMinutes === preset.minutes;
+                    return (
+                      <button
+                        key={preset.minutes}
+                        type="button"
+                        onClick={() => setPrepTimeMinutes(preset.minutes)}
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border ${
+                          active
+                            ? preset.minutes === 0
+                              ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                              : 'bg-[#244B2B] text-white border-[#244B2B] shadow-xs'
+                            : 'bg-white text-[#1C261E] border-[#E9E5DD] hover:border-[#244B2B]'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Aniq daqiqa kiritish */}
+                <div className="flex items-center gap-3">
+                  <div className="w-32">
+                    <input
+                      type="number"
+                      min={0}
+                      max={10080}
+                      step={15}
+                      value={prepTimeMinutes}
+                      onChange={(e) => setPrepTimeMinutes(Math.max(0, Number(e.target.value)))}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E9E5DD] bg-white text-xs font-mono font-bold text-[#1C261E] focus:outline-none focus:border-[#244B2B]"
+                    />
+                  </div>
+                  <div className="text-[11px] text-[#596B5E] leading-snug flex-1">
+                    {prepTimeMinutes === 0 ? (
+                      <span className="text-emerald-700 font-semibold">
+                        ⚡ Do‘kon vitrinasida tayyor turadi — mijoz darhol yetkazishga buyurtma bera oladi.
+                      </span>
+                    ) : (
+                      <span>
+                        ⏳ Zakazdan keyin <strong>{formatPrepTime(prepTimeMinutes, 'uz')}</strong> ({prepTimeMinutes} daq) tayyorlanadi. Ish soati (09:00–22:00) + 30 daq yetkazish zaxirasi hisobga olinadi.
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -941,6 +1170,115 @@ export default function AdminProductsPage() {
               </div>
 
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Exceldan mahsulot yuklash modali */}
+      {isImportModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-[#E9E5DD] space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E9E5DD]">
+              <h3 className="text-lg font-black text-[#1C261E] flex items-center gap-2">
+                <FileSpreadsheet className="w-5 h-5 text-emerald-700" />
+                <span>Exceldan mahsulot yuklash</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsImportModalOpen(false)}
+                className="p-1.5 rounded-full text-[#596B5E] hover:bg-[#F4EFE6]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#FBF9F4] border border-[#E9E5DD] text-xs text-[#596B5E] space-y-2">
+              <p>
+                <strong className="text-[#1C261E]">Ustunlar tartibi (.xlsx):</strong> Nomi (UZ) • Nomi (RU, ixtiyoriy) • Toifa • Narx • Birlik (PIECE/KG) • Faqat kassa (ha/yoq) • Tayyorlanish daqiqa.
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await fetch('/api/admin/products/import-template', {
+                      credentials: 'include',
+                    });
+                    if (!res.ok) throw new Error('Shablon yuklab bo‘lmadi');
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = 'mahsulotlar-shablon.xlsx';
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    URL.revokeObjectURL(url);
+                  } catch {
+                    setImportError('Namuna Excel shablonini yuklab bo‘lmadi.');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#E9E5DD] text-[#244B2B] font-bold hover:border-[#244B2B] cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Namuna Excel shablonini yuklash</span>
+              </button>
+            </div>
+
+            <input
+              ref={excelInputRef}
+              type="file"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={handleExcelImport}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              disabled={isImporting}
+              onClick={() => excelInputRef.current?.click()}
+              className="w-full py-4 px-4 rounded-2xl border-2 border-dashed border-[#244B2B]/40 hover:border-[#244B2B] bg-emerald-50/40 text-[#244B2B] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {isImporting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Yuklanmoqda...</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4" />
+                  <span>.xlsx faylni tanlash va yuklash</span>
+                </>
+              )}
+            </button>
+
+            {importError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold">
+                {importError}
+              </div>
+            )}
+
+            {importResult && (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs space-y-1.5">
+                <div className="font-bold text-emerald-900">
+                  ✅ Qo‘shildi: {importResult.createdCount} ta | O‘tkazildi: {importResult.skippedCount} ta
+                </div>
+                {importResult.errors.length > 0 && (
+                  <ul className="text-[11px] text-rose-700 list-disc pl-4 space-y-0.5 max-h-32 overflow-y-auto">
+                    {importResult.errors.map((err, i) => (
+                      <li key={i}>{err}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsImportModalOpen(false)}
+              className="w-full py-2.5 rounded-xl border border-[#E9E5DD] text-xs font-bold text-[#1C261E] hover:bg-[#F4EFE6] cursor-pointer"
+            >
+              Yopish
+            </button>
           </div>
         </div>
       )}

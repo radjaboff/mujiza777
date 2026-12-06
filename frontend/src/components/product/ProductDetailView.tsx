@@ -22,7 +22,8 @@ import {
   Leaf,
   Award,
   ShieldCheck,
-  CheckCircle2
+  CheckCircle2,
+  Zap
 } from 'lucide-react';
 import { ProductDetail as ProductDetailType, ProductCard as ProductCardType } from '../../lib/api/types';
 import { formatCurrency, formatQuantity, formatPrepTime, formatShelfLife } from '../../lib/format';
@@ -436,17 +437,26 @@ export const ProductDetailView: React.FC<Props> = ({ product, relatedProducts = 
           {/* Tayyorlanish vaqti / Mavjudlik holati */}
           {product.prepTimeMinutes === 0 ? (
             <div className="flex items-center gap-2.5 text-xs text-emerald-800 dark:text-emerald-300 p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 font-medium">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+              <Zap className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
               <span>
                 {locale === 'ru'
-                  ? '✨ В наличии в кондитерских — можно забрать прямо сейчас!'
-                  : "✨ Do‘konlarimizda hozir tayyor mavjud — darhol yetkazib beramiz!"}
+                  ? 'В наличии в кондитерской — доставим быстро уже сегодня!'
+                  : 'Do‘konlarimizda hozir tayyor mavjud — bugunoq tezkor yetkazib beramiz!'}
               </span>
             </div>
           ) : (
-            <div className="flex items-center gap-2.5 text-xs text-[#1C261E] dark:text-[#F5F2EA] p-3.5 rounded-2xl bg-[#F4EFE6]/70 dark:bg-[#141F17] border border-[#E9E5DD] dark:border-[#28392B]">
-              <Clock className="w-4 h-4 text-[#244B2B] dark:text-[#E5C358] flex-shrink-0" />
-              <span>{t('prepTimeNotice', { time: formatPrepTime(product.prepTimeMinutes, locale) })}</span>
+            <div className="flex items-start gap-2.5 text-xs text-[#1C261E] dark:text-[#F5F2EA] p-3.5 rounded-2xl bg-[#F4EFE6]/80 dark:bg-[#141F17] border border-[#DFC17B]/60 dark:border-[#28392B]">
+              <Clock className="w-4 h-4 text-[#AA820A] dark:text-[#E5C358] flex-shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-semibold">
+                  {t('prepTimeNotice', { time: formatPrepTime(product.prepTimeMinutes, locale) })}
+                </p>
+                <p className="text-[11px] text-[#596B5E] dark:text-[#A6B7AA]">
+                  {locale === 'ru'
+                    ? 'Считается по рабочим часам кухни 09:00–22:00 (+30 мин на упаковку и доставку).'
+                    : 'Ish soatlari (09:00–22:00) va 30 daqiqa qadoqlash/yetkazish zaxirasi bilan hisoblanadi.'}
+                </p>
+              </div>
             </div>
           )}
 

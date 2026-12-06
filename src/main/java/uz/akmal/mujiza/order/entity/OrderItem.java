@@ -25,9 +25,9 @@ public class OrderItem extends BaseEntity {
     @JoinColumn(name = "order_id", nullable = false)
     private CustomerOrder order;
 
-    /** Qaysi mahsulot buyurtma qilingan. */
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "product_id", nullable = false)
+    /** Qaysi mahsulot buyurtma qilingan (kassada erkin narxli qator bo'lsa null bo'lishi mumkin). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id")
     private Product product;
 
     /**

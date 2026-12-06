@@ -34,6 +34,7 @@ import { Order, OrderStatus, OrderType } from '../../lib/api/types';
 import { formatCurrency, formatQuantity } from '../../lib/format';
 import { playNewOrderChime } from '../../lib/audio';
 import { apiClient } from '../../lib/api/client';
+import { THERMAL_PRINT_CSS } from '../../components/pos/ThermalReceiptModal';
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -186,6 +187,11 @@ export default function AdminOrdersPage() {
 
   const handlePrint = (order: Order) => {
     setSelectedOrderForPrint(order);
+    const cleanup = () => {
+      setSelectedOrderForPrint(null);
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
     setTimeout(() => {
       window.print();
     }, 150);
@@ -210,7 +216,8 @@ export default function AdminOrdersPage() {
   const pricePendingCount = orders.filter((o) => o.status === 'PRICE_PENDING').length;
 
   return (
-    <div className="space-y-6">
+    <>
+      <div className="space-y-6 print:hidden">
       
       {/* Sarlavha, Excel yuklash va Yangilash */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E9E5DD]">
@@ -374,6 +381,12 @@ export default function AdminOrdersPage() {
                         <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-[#244B2B]/10 text-[#244B2B]">
                           {isDelivery ? 'Yetkazib berish' : 'Olib ketish'}
                         </span>
+
+                        {ord.orderSource === 'POS' && (
+                          <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
+                            🏪 Kassa
+                          </span>
+                        )}
 
                         {hasCake && (
                           <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-purple-100 text-purple-900 border border-purple-200 flex items-center gap-1">
@@ -595,19 +608,21 @@ export default function AdminOrdersPage() {
                     )}
                   </div>
 
-                  <div>
-                    <div className="text-[#8C9B90] font-bold mb-1">Tarkibi:</div>
-                    <div className="space-y-1">
-                      {ord.items.map((item, idx) => (
-                        <div key={idx} className="flex justify-between text-[#1C261E]">
-                          <span>
-                            {item.name} × <strong>{formatQuantity(item.quantity, item.unitType, 'uz')}</strong>
-                          </span>
-                          <span className="font-semibold">{formatCurrency(item.lineTotal, 'uz')}</span>
-                        </div>
-                      ))}
+                  {ord.items && ord.items.length > 0 && (
+                    <div>
+                      <div className="text-[#8C9B90] font-bold mb-1">Tarkibi:</div>
+                      <div className="space-y-1">
+                        {ord.items.map((item, idx) => (
+                          <div key={idx} className="flex justify-between text-[#1C261E]">
+                            <span>
+                              {item.name} × <strong>{formatQuantity(item.quantity, item.unitType, 'uz')}</strong>
+                            </span>
+                            <span className="font-semibold">{formatCurrency(item.lineTotal, 'uz')}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Holat o'zgartirish va Harakatlar Paneli (Mobil uchun qulay moslashgan) */}
@@ -827,9 +842,13 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
+      </div>
+
       {/* 80mm Kvitansiya (Thermal Receipt Print Component) */}
       {selectedOrderForPrint && (
-        <div id="receipt-print-area" className="hidden print:block font-mono text-black p-2 text-xs max-w-[80mm] mx-auto">
+        <>
+          <style>{THERMAL_PRINT_CSS}</style>
+          <div id="receipt-print-area" className="hidden print:block font-mono text-black w-[80mm] px-[4mm] py-[3mm] text-xs">
           <div className="text-center pb-2 border-b border-black">
             <div className="text-base font-bold">MO‘JIZA 777</div>
             <div>Qarshi shahri, Shirinliklar uyi</div>
@@ -852,13 +871,17 @@ export default function AdminOrdersPage() {
           </div>
 
           <div className="py-2 border-b border-black">
-            <div className="font-bold mb-1">TARKIBI:</div>
-            {selectedOrderForPrint.items.map((i, idx) => (
-              <div key={idx} className="flex justify-between">
-                <span>{i.name} ({formatQuantity(i.quantity, i.unitType, 'uz')})</span>
-                <span>{formatCurrency(i.lineTotal, 'uz')}</span>
-              </div>
-            ))}
+            {selectedOrderForPrint.items && selectedOrderForPrint.items.length > 0 && (
+              <>
+                <div className="font-bold mb-1">TARKIBI:</div>
+                {selectedOrderForPrint.items.map((i, idx) => (
+                  <div key={idx} className="flex justify-between">
+                    <span>{i.name} ({formatQuantity(i.quantity, i.unitType, 'uz')})</span>
+                    <span>{formatCurrency(i.lineTotal, 'uz')}</span>
+                  </div>
+                ))}
+              </>
+            )}
             {selectedOrderForPrint.cake && (
               <div className="mt-1 pt-1 border-t border-dashed border-black">
                 <div>* Tort: {selectedOrderForPrint.cake.typeName} ({selectedOrderForPrint.cake.weightKg} kg)</div>
@@ -885,9 +908,9 @@ export default function AdminOrdersPage() {
             <div>Xaridingiz uchun tashakkur!</div>
             <div>www.mujiza777.uz</div>
           </div>
-        </div>
+          </div>
+        </>
       )}
-
-    </div>
+    </>
   );
 }

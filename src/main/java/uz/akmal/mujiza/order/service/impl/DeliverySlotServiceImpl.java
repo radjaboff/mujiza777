@@ -16,9 +16,13 @@ import uz.akmal.mujiza.order.enums.OrderStatus;
 import uz.akmal.mujiza.order.repository.CustomerOrderRepository;
 import uz.akmal.mujiza.order.repository.DeliverySlotRepository;
 import uz.akmal.mujiza.order.service.DeliverySlotService;
+import uz.akmal.mujiza.shop.entity.ShopSettings;
+import uz.akmal.mujiza.shop.repository.ShopSettingsRepository;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +39,17 @@ public class DeliverySlotServiceImpl implements DeliverySlotService {
     private static final ZoneId SHOP_ZONE = ZoneId.of("Asia/Tashkent");
 
     /**
+     * Do'kon sozlamalari topilmaganda qo'llaniladigan standart ish vaqti (09:00 - 22:00).
+     */
+    private static final LocalTime DEFAULT_OPEN_TIME = LocalTime.of(9, 0);
+    private static final LocalTime DEFAULT_CLOSE_TIME = LocalTime.of(22, 0);
+
+    /**
+     * Zakazdan keyin tayyorlanadigan mahsulotlarni qadoqlash va kuryer tayyorgarligi uchun zaxira (daqiqa).
+     */
+    private static final int PREP_BUFFER_MINUTES = 30;
+
+    /**
      * Mijoz bugundan boshlab eng ko'pi bilan necha kun oldinga buyurtma bera oladi.
      */
     private static final int MAX_DAYS_AHEAD = 14;
@@ -48,6 +63,11 @@ public class DeliverySlotServiceImpl implements DeliverySlotService {
      * Oyna qancha band ekanini sanash uchun.
      */
     private final CustomerOrderRepository orderRepository;
+
+    /**
+     * Do'konning ish soatlarini o'qish uchun.
+     */
+    private final ShopSettingsRepository shopSettingsRepository;
 
     /**
      * {@inheritDoc}
@@ -106,7 +126,7 @@ public class DeliverySlotServiceImpl implements DeliverySlotService {
     public List<PublicDeliverySlotResponse> getPublicSlots(LocalDate date, int prepMinutes) {
         validateDate(date);
         // Shu vaqtdan oldin boshlanadigan oynalarga mahsulotlar tayyor bo'lmaydi
-        LocalDateTime earliest = LocalDateTime.now(SHOP_ZONE).plusMinutes(Math.max(prepMinutes, 0));
+        LocalDateTime earliest = calculateEarliestReadyAt(prepMinutes);
         List<DeliverySlot> slots = slotRepository.findAllByIsDeletedFalseAndIsActiveTrueOrderByStartTimeAsc();
         if (slots.isEmpty()) {
             return List.of();
@@ -159,7 +179,7 @@ public class DeliverySlotServiceImpl implements DeliverySlotService {
 
         // Mahsulotlar oyna boshlanguncha tayyor bo'lishi kerak
         LocalDateTime startAt = date.atTime(slot.getStartTime());
-        if (startAt.isBefore(LocalDateTime.now(SHOP_ZONE).plusMinutes(Math.max(prepMinutes, 0)))) {
+        if (startAt.isBefore(calculateEarliestReadyAt(prepMinutes))) {
             throw new BusinessException(
                     "Bu vaqt oynasiga mahsulotlar tayyor bo'lmaydi, keyinroqni tanlang", HttpStatus.CONFLICT);
         }
@@ -168,6 +188,65 @@ public class DeliverySlotServiceImpl implements DeliverySlotService {
             throw new BusinessException("Bu vaqt oynasi band, boshqasini tanlang", HttpStatus.CONFLICT);
         }
         return new SlotReservation(slot.getId(), date, slot.getStartTime(), slot.getEndTime(), startAt);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public LocalDateTime calculateEarliestReadyAt(int prepMinutes) {
+        return calculateEarliestReadyAt(LocalDateTime.now(SHOP_ZONE), prepMinutes);
+    }
+
+    /**
+     * Testlar va ichki hisoblar uchun: berilgan "now" va do'kon ish soatlari asosida tayyor bo'lish vaqtini hisoblaydi.
+     */
+    LocalDateTime calculateEarliestReadyAt(LocalDateTime now, int prepMinutes) {
+        if (prepMinutes <= 0) {
+            return now;
+        }
+        ShopSettings settings = shopSettingsRepository.findById(ShopSettings.SINGLE_ID).orElse(null);
+        LocalTime openTime = settings != null ? settings.getOpenTime() : DEFAULT_OPEN_TIME;
+        LocalTime closeTime = settings != null ? settings.getCloseTime() : DEFAULT_CLOSE_TIME;
+        return calculateEarliestReadyAt(now, prepMinutes, openTime, closeTime);
+    }
+
+    static LocalDateTime calculateEarliestReadyAt(LocalDateTime now, int prepMinutes,
+                                                  LocalTime openTime, LocalTime closeTime) {
+        if (prepMinutes <= 0) {
+            return now;
+        }
+        LocalTime effectiveOpen = (openTime != null && closeTime != null && closeTime.isAfter(openTime))
+                ? openTime : DEFAULT_OPEN_TIME;
+        LocalTime effectiveClose = (openTime != null && closeTime != null && closeTime.isAfter(openTime))
+                ? closeTime : DEFAULT_CLOSE_TIME;
+
+        LocalDateTime cursor = now;
+        int remaining = prepMinutes;
+        while (remaining > 0) {
+            LocalDateTime dayOpen = cursor.toLocalDate().atTime(effectiveOpen);
+            LocalDateTime dayClose = cursor.toLocalDate().atTime(effectiveClose);
+
+            if (cursor.isBefore(dayOpen)) {
+                cursor = dayOpen;
+            }
+            if (!cursor.isBefore(dayClose)) {
+                cursor = cursor.toLocalDate().plusDays(1).atTime(effectiveOpen);
+                continue;
+            }
+
+            long availableToday = Duration.between(cursor, dayClose).toMinutes();
+            if (remaining <= availableToday) {
+                cursor = cursor.plusMinutes(remaining);
+                remaining = 0;
+            } else {
+                remaining -= (int) availableToday;
+                cursor = cursor.toLocalDate().plusDays(1).atTime(effectiveOpen);
+            }
+        }
+        // Qadoqlash va yetkazish tayyorgarligi uchun qo'shimcha zaxira
+        return cursor.plusMinutes(PREP_BUFFER_MINUTES);
     }
 
     /**

@@ -93,14 +93,22 @@ public class OrderNotificationMessageBuilder {
      */
     @Transactional(readOnly = true)
     public String buildNewOrderMessage(Long orderId) {
+        return buildOrderMessage(orderId, false);
+    }
+
+    private String buildOrderMessage(Long orderId, boolean includeStatusHeader) {
         CustomerOrder order = findOrder(orderId);
         CakeRequest cake = Boolean.TRUE.equals(order.getIsCakeOrder())
                 ? cakeRequestRepository.findByOrderId(orderId).orElse(null)
                 : null;
         StringBuilder sb = new StringBuilder();
 
-        sb.append(cake != null ? "🎂 <b>Yangi MAXSUS TORT arizasi " : "🆕 <b>Yangi buyurtma ")
-                .append(escape(order.getOrderNumber())).append("</b>\n\n");
+        if (includeStatusHeader && order.getStatus() != OrderStatus.NEW && order.getStatus() != OrderStatus.PRICE_PENDING) {
+            sb.append(statusTitleHeader(order, cake != null)).append("\n\n");
+        } else {
+            sb.append(cake != null ? "🎂 <b>Yangi MAXSUS TORT arizasi " : "🆕 <b>Yangi buyurtma ")
+                    .append(escape(order.getOrderNumber())).append("</b>\n\n");
+        }
         appendCustomerContact(sb, order);
         sb.append('\n');
 
@@ -224,12 +232,18 @@ public class OrderNotificationMessageBuilder {
                         .append(": -").append(formatMoney(order.getDiscountAmount())).append(" so'm\n");
             }
             if (order.getOrderType() == OrderType.DELIVERY) {
-                sb.append("🚚 Yetkazish: ").append(formatMoney(order.getDeliveryFee())).append(" so'm\n");
+                String deliveryText = (order.getDeliveryFee() == null || order.getDeliveryFee() == 0)
+                        ? "Bepul"
+                        : formatMoney(order.getDeliveryFee()) + " so'm";
+                sb.append("🚚 Yetkazish: ").append(deliveryText).append('\n');
             }
-            sb.append("<b>Jami: ").append(formatMoney(order.getTotalAmount())).append(" so'm</b>\n");
+            sb.append("💵 <b>Jami: ").append(formatMoney(order.getTotalAmount())).append(" so'm</b>\n");
         }
 
-        if (order.getEstimatedReadyAt() != null) {
+        if (order.getScheduledDate() == null
+                && order.getEstimatedReadyAt() != null
+                && order.getStatus() != OrderStatus.COMPLETED
+                && order.getStatus() != OrderStatus.CANCELLED) {
             sb.append("⏱ <b>Taxminiy tayyor:</b> ").append(order.getEstimatedReadyAt().format(TIME_FORMAT)).append('\n');
         }
         return sb.toString();
@@ -240,18 +254,32 @@ public class OrderNotificationMessageBuilder {
      * (tugma bosilgandan keyin xabarni yangilash uchun).
      *
      * @param orderId buyurtmaning raqami
-     * @return tayyor HTML matn (oxirida "Holat: ..." qatori bilan)
+     * @return tayyor HTML matn (sarlavha va oxirida "Holat: ..." qatori bilan)
      */
     @Transactional(readOnly = true)
     public String buildOrderMessageWithStatus(Long orderId) {
         CustomerOrder order = findOrder(orderId);
-        StringBuilder sb = new StringBuilder(buildNewOrderMessage(orderId));
+        StringBuilder sb = new StringBuilder(buildOrderMessage(orderId, true));
         sb.append("\n📌 <b>Holat: ").append(statusLabel(order.getStatus())).append("</b>");
         // Bekor qilingan bo'lsa, sababini ham ko'rsatamiz
         if (order.getStatus() == OrderStatus.CANCELLED && order.getCancelReason() != null) {
             sb.append("\nSabab: ").append(escape(order.getCancelReason()));
         }
         return sb.toString();
+    }
+
+    private String statusTitleHeader(CustomerOrder order, boolean isCake) {
+        String subject = isCake ? "MAXSUS TORT " : "Buyurtma ";
+        String number = escape(order.getOrderNumber());
+        return switch (order.getStatus()) {
+            case CONFIRMED -> "✅ <b>" + subject + number + " · Qabul qilindi</b>";
+            case PREPARING -> "👨‍🍳 <b>" + subject + number + " · Tayyorlanmoqda</b>";
+            case READY -> "🎂 <b>" + subject + number + " · Tayyor bo‘ldi</b>";
+            case DELIVERING -> "🚚 <b>" + subject + number + " · Yo‘lda</b>";
+            case COMPLETED -> "🎉 <b>" + subject + number + " · Topshirildi</b>";
+            case CANCELLED -> "❌ <b>" + subject + number + " · Bekor qilindi</b>";
+            default -> "🆕 <b>Yangi buyurtma " + number + "</b>";
+        };
     }
 
     /**

@@ -103,6 +103,7 @@ public record ProductRequest(
         Integer prepTimeMinutes,
 
         Boolean isAvailable,
+        Boolean posOnly,
         Boolean isPopular,
         Boolean isNew,
 

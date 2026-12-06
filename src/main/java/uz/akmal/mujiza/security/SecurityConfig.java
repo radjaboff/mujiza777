@@ -5,6 +5,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -27,6 +28,7 @@ import java.util.List;
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     /**
@@ -106,13 +108,19 @@ public class SecurityConfig {
                     // Kirish va chiqish: tizimga kirishdan oldin ham ishlashi kerak.
                     // Admin-only qoidalar pastdagi umumiy qoidadan OLDIN turishi shart.
                     auth.requestMatchers("/api/admin/auth/login", "/api/admin/auth/logout").permitAll()
+                            .requestMatchers("/api/admin/auth/me", "/api/admin/auth/change-password")
+                                    .hasAnyRole("ADMIN", "STAFF", "CASHIER", "MONITOR", "COURIER")
                             .requestMatchers("/api/admin/settings/**").hasRole("ADMIN")
                             .requestMatchers("/api/admin/delivery-slots/**").hasRole("ADMIN")
                             .requestMatchers("/api/admin/cake/**").hasRole("ADMIN")
                             .requestMatchers("/api/admin/analytics/**", "/api/admin/staff/**",
-                                    "/api/admin/audit-log/**", "/api/admin/orders/export").hasRole("ADMIN")
+                                    "/api/admin/audit-log/**", "/api/admin/orders/export",
+                                    "/api/admin/pos/summary/**", "/api/admin/pos/report/**").hasRole("ADMIN")
                             .requestMatchers("/api/admin/promo-codes/**", "/api/admin/branches/**").hasRole("ADMIN")
-                            // Qolgan admin endpoint'lar: ADMIN yoki STAFF (mahsulot, buyurtma, keytering)
+                            .requestMatchers("/api/admin/pos/**").hasAnyRole("ADMIN", "CASHIER")
+                            .requestMatchers(HttpMethod.GET, "/api/admin/categories/**")
+                                    .hasAnyRole("ADMIN", "STAFF", "CASHIER")
+                            // Qolgan admin endpoint'lar: ADMIN yoki STAFF (buyurtma, mahsulot, keytering)
                             .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "STAFF")
                             .anyRequest().denyAll();
                 })

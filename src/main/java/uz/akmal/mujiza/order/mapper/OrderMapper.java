@@ -116,7 +116,9 @@ public class OrderMapper {
                 order.getRecipientName(),
                 order.getRecipientPhone(),
                 order.getGiftMessage(),
-                cake
+                cake,
+                order.getOrderSource(),
+                order.getCashierUsername()
         );
     }
 
@@ -142,7 +144,8 @@ public class OrderMapper {
                 order.getSlotStart(),
                 order.getSlotEnd(),
                 order.getIsGift(),
-                order.getIsCakeOrder()
+                order.getIsCakeOrder(),
+                order.getOrderSource()
         );
     }
 

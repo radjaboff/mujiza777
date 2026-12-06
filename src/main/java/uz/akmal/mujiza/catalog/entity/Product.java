@@ -15,6 +15,8 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.NotFound;
+import org.hibernate.annotations.NotFoundAction;
 import org.hibernate.annotations.SQLRestriction;
 import uz.akmal.mujiza.catalog.enums.Allergen;
 import uz.akmal.mujiza.catalog.enums.DietTag;
@@ -46,8 +48,9 @@ public class Product extends BaseEntity {
      * Mahsulot qaysi kategoriyaga tegishli.
      * LAZY: kategoriya kerak bo'lgandagina bazadan yuklanadi.
      */
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "category_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    @NotFound(action = NotFoundAction.IGNORE)
     private Category category;
 
     /** Mahsulot nomi o'zbek tilida. */
@@ -130,6 +133,13 @@ public class Product extends BaseEntity {
      */
     @Column(name = "is_available", nullable = false)
     private Boolean isAvailable = true;
+
+    /**
+     * Faqat do'kon kassasida (POS) ko'rinsinmi. true bo'lsa sayt vitrinasiga chiqmaydi.
+     * Standart false (saytda ham, kassada ham ko'rinadi).
+     */
+    @Column(name = "pos_only", nullable = false)
+    private Boolean posOnly = false;
 
     /** Bosh sahifadagi "Mashhur" blokida ko'rsatilsinmi. Standart false. */
     @Column(name = "is_popular", nullable = false)

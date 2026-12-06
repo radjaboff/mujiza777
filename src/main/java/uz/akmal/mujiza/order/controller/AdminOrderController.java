@@ -8,6 +8,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -30,6 +31,7 @@ import java.time.LocalDate;
  */
 @RestController
 @RequestMapping("/api/admin/orders")
+@PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
 @Tag(name = "Buyurtmalar (admin)")
 @RequiredArgsConstructor
 public class AdminOrderController {
@@ -123,6 +125,7 @@ public class AdminOrderController {
      * @return .xlsx fayl (yuklab olinadi)
      */
     @GetMapping("/export")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Buyurtmalarni Excel'ga yuklash")
     public ResponseEntity<byte[]> export(@ParameterObject OrderFilter filter) {
         byte[] data = orderExcelExporter.export(filter);

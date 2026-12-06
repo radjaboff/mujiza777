@@ -19,8 +19,6 @@ import {
   Heart, 
   Square, 
   Crown,
-  ChevronLeft,
-  ChevronRight,
   Info,
   CheckCircle2,
   AlertCircle
@@ -32,8 +30,10 @@ import {
   CakeOrderCreate, 
   Order, 
   Branch, 
-  OrderType 
+  OrderType,
+  AiCakeRecommendation 
 } from '../../lib/api/types';
+import { AiCakeAssistant } from '../ai/AiCakeAssistant';
 import { useMyOrdersStore } from '../../stores/my-orders';
 import { useCmsContent, DEFAULT_CMS_CONTENT } from '../../lib/cms/content';
 
@@ -174,6 +174,7 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
   ];
 
   // State
+  const [builderMode, setBuilderMode] = useState<'ai' | 'manual'>('ai');
   const [selectedShapeId, setSelectedShapeId] = useState<number>(1);
   const [selectedFlavorId, setSelectedFlavorId] = useState<number>(101);
   const [flavorNote, setFlavorNote] = useState<string>('');
@@ -184,6 +185,7 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
   // Rasm yuklash
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
+  const [selectedAiCake, setSelectedAiCake] = useState<AiCakeRecommendation | null>(null);
   const [uploadingImage, setUploadingImage] = useState<boolean>(false);
 
   // Aloqa va yetkazish
@@ -223,15 +225,17 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
   const selectedFlavor = FLAVORS.find((f) => f.id === selectedFlavorId) || FLAVORS[0];
   const selectedDecor = DECORS.find((d) => d.id === selectedDecorId) || DECORS[0];
 
-  // CMS dan olinadigan haqiqiy Mo‘jiza 777 tortlari galereyasi
+  // CMS dan olinadigan haqiqiy Mo‘jiza 777 tortlari vitrinasi (Admin panel orqali boshqariladi)
   const { content } = useCmsContent();
   const showcaseItems = content.cakeShowcase || DEFAULT_CMS_CONTENT.cakeShowcase;
   
-  // Tanlangan shaklga mos fotosuratlar
-  const shapePhotos = showcaseItems.filter((item) => item.shapeId === selectedShapeId);
-  const activePhotos = shapePhotos.length > 0
-    ? shapePhotos
-    : [{
+  // Vitrinada qotib turadigan rasm:
+  // 1. Agar foydalanuvchi AI tortini tanlagan bo'lsa -> o'sha rasm
+  // 2. Agar Konstruktorda boshqa shaklni tanlasa -> o'sha shakl rasmi
+  // 3. Aks holda -> Admin paneldan belgilangan 1-asosiy rasm
+  const defaultShowcase = showcaseItems.find((item) => builderMode === 'manual' ? item.shapeId === selectedShapeId : true)
+    || showcaseItems[0]
+    || {
         id: `def-${selectedShape.id}`,
         shapeId: selectedShape.id,
         titleUz: selectedShape.name,
@@ -239,35 +243,15 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
         tagUz: selectedShape.badge,
         tagRu: selectedShape.badge,
         imageUrl: selectedShape.imageUrl,
-      }];
+      };
 
-  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
-
-  // Shakl o‘zgarganda birinchi slaydga o‘tkazish
-  useEffect(() => {
-    setActivePhotoIndex(0);
-  }, [selectedShapeId]);
-
-  // Karusel avtomatik tezroq aylanib turishi (3.2 soniyada)
-  useEffect(() => {
-    if (activePhotos.length <= 1) return;
-    const interval = setInterval(() => {
-      setActivePhotoIndex((prev) => (prev + 1) % activePhotos.length);
-    }, 3200);
-    return () => clearInterval(interval);
-  }, [activePhotos.length, selectedShapeId]);
-
-  const handlePrevPhoto = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setActivePhotoIndex((prev) => (prev - 1 + activePhotos.length) % activePhotos.length);
-  };
-
-  const handleNextPhoto = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setActivePhotoIndex((prev) => (prev + 1) % activePhotos.length);
-  };
-
-  const currentPhoto = activePhotos[activePhotoIndex] || activePhotos[0];
+  const displayPhotoUrl = referenceImageUrl || defaultShowcase.imageUrl;
+  const displayTitle = referenceImageUrl && selectedAiCake
+    ? selectedAiCake.name
+    : (isRu ? defaultShowcase.titleRu : defaultShowcase.titleUz);
+  const displayTag = referenceImageUrl
+    ? (selectedAiCake?.matchReason ? `✨ ${selectedAiCake.matchReason}` : (isRu ? 'Индивидуальный выбор' : 'Siz tanlagan namuna tort'))
+    : `${isRu ? defaultShowcase.tagRu : defaultShowcase.tagUz} · Mo‘jiza 777`;
 
   // Rasm yuklash funksiyasi
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -329,11 +313,17 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
 
     // Barcha izohlarni bitta qulay matnga jamlaymiz
     const commentParts: string[] = [];
-    commentParts.push(`Shakl: ${selectedShape.name}`);
-    commentParts.push(`Ichi (Ta'mi): ${selectedFlavor.name}`);
-    if (flavorNote.trim()) commentParts.push(`Ichki izoh: ${flavorNote.trim()}`);
-    commentParts.push(`Bezak: ${selectedDecor.name}`);
-    if (decorNote.trim()) commentParts.push(`Bezak izohi: ${decorNote.trim()}`);
+    if (builderMode === 'ai') {
+      commentParts.push('Rejim: AI Tezkor tanlov');
+      if (flavorNote.trim()) commentParts.push(flavorNote.trim());
+      if (decorNote.trim()) commentParts.push(decorNote.trim());
+    } else {
+      commentParts.push(`Shakl: ${selectedShape.name}`);
+      commentParts.push(`Ichi (Ta'mi): ${selectedFlavor.name}`);
+      if (flavorNote.trim()) commentParts.push(`Ichki izoh: ${flavorNote.trim()}`);
+      commentParts.push(`Bezak: ${selectedDecor.name}`);
+      if (decorNote.trim()) commentParts.push(`Bezak izohi: ${decorNote.trim()}`);
+    }
     const fullComment = commentParts.join(' | ');
 
     const payload: CakeOrderCreate = {
@@ -385,6 +375,18 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
     }
   };
 
+  // AI tavsiya qilgan tortni konstruktorga qabul qilish
+  const handleApplyAiRecommendation = (cake: AiCakeRecommendation) => {
+    setSelectedAiCake(cake);
+    if (cake.imageUrl) {
+      setReferenceImageUrl(cake.imageUrl);
+    }
+    const note = isRu
+      ? `Ориентир: торт «${cake.name}» (${cake.matchReason || ''})`
+      : `Namuna sifatida «${cake.name}» torti (${cake.matchReason || ''})`;
+    setFlavorNote((prev) => (prev ? `${prev} | ${note}` : note));
+  };
+
   return (
     <div className="max-w-[1600px] mx-auto px-3.5 sm:px-8 lg:px-12 pt-4 pb-28 sm:py-12">
       
@@ -406,12 +408,58 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
         </div>
       </ScrollReveal>
 
+      {/* 2 ta rejimli Tab tizimi (1-taklif) */}
+      <div className="flex justify-center mb-5 sm:mb-10 px-1">
+        <div className="w-full max-w-md grid grid-cols-2 p-1.5 rounded-2xl bg-[#E9E5DD]/70 dark:bg-[#1A281E] border border-[#D4AF37]/40 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setBuilderMode('ai')}
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+              builderMode === 'ai'
+                ? 'bg-[#244B2B] text-[#D4AF37] shadow-lg ring-1 ring-[#D4AF37]/60'
+                : 'text-[#596B5E] dark:text-[#A6B7AA] hover:text-[#1C261E] dark:hover:text-[#F5F2EA]'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D4AF37] flex-shrink-0" />
+            <span className="truncate">{isRu ? 'Быстрый с AI' : 'AI bilan tezkor'}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[#D4AF37]/20 text-[#8A6232] dark:text-[#F5E6B3] hidden sm:inline">
+              {isRu ? 'Быстро' : 'Oson'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBuilderMode('manual')}
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+              builderMode === 'manual'
+                ? 'bg-[#244B2B] text-[#D4AF37] shadow-lg ring-1 ring-[#D4AF37]/60'
+                : 'text-[#596B5E] dark:text-[#A6B7AA] hover:text-[#1C261E] dark:hover:text-[#F5F2EA]'
+            }`}
+          >
+            <Cake className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D4AF37] flex-shrink-0" />
+            <span className="truncate">{isRu ? 'Конструктор' : 'Konstruktor'}</span>
+          </button>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         
         {/* Chap ustun (7 ustun): Bosqichma-bosqich tanlov shakli - Mobilda to'liq kenglikda va ixcham */}
         <div className="w-full max-w-2xl mx-auto lg:max-w-none lg:col-span-7 space-y-4 sm:space-y-7">
           
-          {/* 1-QADAM: Tort shakli */}
+          {/* AI REJIMI */}
+          {builderMode === 'ai' && (
+            <AiCakeAssistant
+              locale={locale}
+              onApplyToBuilder={handleApplyAiRecommendation}
+              className="mb-2 sm:mb-4"
+            />
+          )}
+
+          {/* MANUAL KONSTRUKTOR REJIMI (1, 2, 3-qadamlar) */}
+          {builderMode === 'manual' && (
+            <>
+              {/* 1-QADAM: Tort shakli */}
           <div className="bg-white dark:bg-[#1A281E] rounded-2xl sm:rounded-3xl border border-[#E9E5DD] dark:border-[#28392B] p-4 sm:p-7 shadow-sm space-y-3.5 sm:space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-[#E9E5DD]/60 dark:border-[#28392B]/60">
               <h2 className="text-sm sm:text-lg font-bold text-[#1C261E] dark:text-[#F5F2EA] flex items-center gap-2 sm:gap-2.5">
@@ -597,7 +645,7 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
             </div>
           </div>
 
-          {/* 4-QADAM: Tabrik yozuvi va Namuna rasm yuklash */}
+          {/* 4-QADAM: Tabrik yozuvi va Namuna rasm yuklash (Faqat Konstruktor rejimida) */}
           <div className="bg-white dark:bg-[#1A281E] rounded-2xl sm:rounded-3xl border border-[#E9E5DD] dark:border-[#28392B] p-4 sm:p-7 shadow-sm space-y-5 sm:space-y-6">
             <div className="flex items-center justify-between pb-2 border-b border-[#E9E5DD]/60 dark:border-[#28392B]/60">
               <h2 className="text-sm sm:text-lg font-bold text-[#1C261E] dark:text-[#F5F2EA] flex items-center gap-2 sm:gap-2.5">
@@ -679,14 +727,120 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
               )}
             </div>
           </div>
+          </>
+          )}
 
-          {/* 5-QADAM: Bog'lanish va Yetkazish formasi */}
+          {/* MOBIL VERSiYA UCHUN MAXSUS JONLI VITRINA (Smartfonlarda rasm qotib ko'rinishi) */}
+          <div className="lg:hidden bg-gradient-to-b from-[#244B2B] to-[#122416] dark:from-[#1A281E] dark:to-[#0F1712] rounded-2xl p-4 text-white shadow-xl border border-[#D4AF37]/40 space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37] flex items-center justify-center text-[#D4AF37]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                </div>
+                <div>
+                  <span className="block text-xs font-black tracking-wide text-white">MO‘JIZA 777</span>
+                  <span className="block text-[9px] text-[#D4AF37] font-semibold uppercase tracking-wider">
+                    {referenceImageUrl ? (isRu ? 'Выбранный торт' : 'Tanlangan namuna tort') : (isRu ? 'Индивидуальный эскиз' : 'Maxsus tort vitrinasi')}
+                  </span>
+                </div>
+              </div>
+              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#D4AF37] text-[#1C261E]">
+                Boutique
+              </span>
+            </div>
+
+            {/* Tanlangan namuna bo'lsa yuqori maqom xabarnomasi va Bekor qilish */}
+            {referenceImageUrl && (
+              <div className="px-3 py-1.5 rounded-xl bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-between gap-2 shadow-xs">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Sparkles className="w-3.5 h-3.5 text-[#D4AF37] flex-shrink-0" />
+                  <span className="text-xs font-bold text-[#F5E6B3] truncate">
+                    {selectedAiCake ? `✓ «${selectedAiCake.name}»` : (isRu ? '✓ Образец закреплён' : '✓ Namuna biriktirildi')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReferenceImageUrl(null);
+                    setSelectedAiCake(null);
+                    setFlavorNote('');
+                  }}
+                  className="text-[10px] px-2 py-0.5 rounded-md bg-black/50 hover:bg-black/70 text-white transition-all cursor-pointer flex-shrink-0 flex items-center gap-1"
+                >
+                  <X className="w-3 h-3" />
+                  <span>{isRu ? 'Сброс' : 'Bekor qilish'}</span>
+                </button>
+              </div>
+            )}
+
+            {/* Haqiqiy Mo‘jiza 777 tort fotosurati (Mobilda qotirilgan vitrina) */}
+            <div className="relative w-full h-48 rounded-xl overflow-hidden border border-white/20 shadow-md">
+              <Image
+                src={displayPhotoUrl}
+                alt={displayTitle}
+                fill
+                sizes="(max-width: 640px) 100vw, 450px"
+                className="object-cover"
+                priority
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+
+              {/* Tabrik yozuvi (Mobilda) */}
+              {inscription && (
+                <div className="absolute top-2 left-2 right-2 text-center z-10">
+                  <div className="inline-block px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-[#D4AF37]/80 text-[#F5E6B3] text-[11px] font-serif font-bold italic shadow-md truncate max-w-full">
+                    «{inscription}»
+                  </div>
+                </div>
+              )}
+
+              {/* Rasm ma'lumotlari */}
+              <div className="absolute bottom-2 left-2.5 right-2.5 z-10 flex items-end justify-between text-white">
+                <div className="min-w-0 pr-2">
+                  <span className="text-xs font-extrabold block text-white drop-shadow-md truncate">
+                    {displayTitle}
+                  </span>
+                  <span className="text-[10px] text-[#D4AF37] font-semibold block truncate">
+                    {displayTag}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Pastki narx va ariza bepul ko'rsatkichi */}
+            <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
+              <span className="text-[#DDE8DF]/90 text-[11px]">
+                {isRu ? 'Стоимость: ' : 'Narxi: '}
+                <strong className="text-[#D4AF37] font-bold">{isRu ? 'Согласуется с кондитером' : 'Usta bilan kelishiladi'}</strong>
+              </span>
+              <span className="text-[9px] text-[#F5E6B3] bg-[#D4AF37]/20 border border-[#D4AF37]/40 px-2 py-0.5 rounded-full font-bold">
+                {isRu ? 'Заявка бесплатная' : 'Ariza bepul'}
+              </span>
+            </div>
+          </div>
+
+          {/* Bog'lanish va Yetkazish formasi */}
           <form onSubmit={handleSubmitOrder} className="bg-white dark:bg-[#1A281E] rounded-2xl sm:rounded-3xl border border-[#E9E5DD] dark:border-[#28392B] p-4 sm:p-7 shadow-sm space-y-4 sm:space-y-6">
+            
+            {/* AI orqali tanlangan tort bo'lsa ma'lumot ko'rsatish */}
+            {builderMode === 'ai' && flavorNote && (
+              <div className="p-3.5 rounded-2xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#8A6232] dark:text-[#F5E6B3] text-xs font-bold flex items-center gap-2.5 shadow-xs">
+                <Sparkles className="w-4 h-4 text-[#D4AF37] flex-shrink-0" />
+                <span className="truncate">✨ {flavorNote}</span>
+              </div>
+            )}
+
             <div className="flex items-center justify-between pb-2 border-b border-[#E9E5DD]/60 dark:border-[#28392B]/60">
               <h2 className="text-sm sm:text-lg font-bold text-[#1C261E] dark:text-[#F5F2EA] flex items-center gap-2 sm:gap-2.5">
-                <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#244B2B] text-[#D4AF37] text-[11px] sm:text-xs font-black flex items-center justify-center shadow-sm">
-                  5
-                </span>
+                {builderMode === 'manual' ? (
+                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#244B2B] text-[#D4AF37] text-[11px] sm:text-xs font-black flex items-center justify-center shadow-sm">
+                    5
+                  </span>
+                ) : (
+                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#D4AF37] text-[#1C261E] text-[11px] sm:text-xs font-black flex items-center justify-center shadow-sm">
+                    ✓
+                  </span>
+                )}
                 <span>{isRu ? 'Контакты и дата готовности' : 'Bog‘lanish va qabul qilish'}</span>
               </h2>
             </div>
@@ -708,6 +862,7 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
                   <input
                     type="text"
                     required
+                    autoComplete="name"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Masalan: Sardor"
@@ -724,6 +879,8 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
                   <Phone className="w-4 h-4 text-[#8C9B90] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     required
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
@@ -744,6 +901,7 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
                   <input
                     type="date"
                     required
+                    min={new Date().toISOString().split('T')[0]}
                     value={scheduledDate}
                     onChange={(e) => setScheduledDate(e.target.value)}
                     className="w-full pl-10 pr-4 py-3 rounded-xl border border-[#E9E5DD] dark:border-[#28392B] text-xs sm:text-sm bg-[#FBF9F4] dark:bg-[#141F17] text-[#1C261E] dark:text-[#F5F2EA] focus:outline-none focus:border-[#244B2B] dark:focus:border-[#D4AF37]"
@@ -811,6 +969,7 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
                 <textarea
                   rows={2}
                   required
+                  autoComplete="street-address"
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   placeholder={isRu ? 'Улица, дом, квартира, ориентир...' : 'Ko‘cha, uy raqami, mo‘ljal...'}
@@ -820,7 +979,7 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
             )}
 
             {/* Mobil foydalanuvchilar uchun ixcham tanlov xulosasi (Summary) */}
-            <div className="lg:hidden p-3.5 rounded-2xl bg-[#244B2B]/5 dark:bg-[#244B2B]/30 border border-[#D4AF37]/40 space-y-2">
+            <div className="lg:hidden p-3.5 rounded-2xl bg-[#244B2B]/5 dark:bg-[#244B2B]/30 border border-[#D4AF37]/40 space-y-2.5">
               <div className="flex items-center justify-between text-xs font-bold text-[#1C261E] dark:text-[#F5F2EA]">
                 <span className="flex items-center gap-1.5 text-[#9C7514] dark:text-[#E5C358]">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -830,19 +989,54 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
                   {isRu ? 'Бесплатная заявка' : 'Ariza bepul'}
                 </span>
               </div>
+
+              {/* Tanlangan rasm va ma'lumotlar miniatyurasi */}
+              <div className="flex items-center gap-3 p-2 rounded-xl bg-white/70 dark:bg-[#141F17]/70 border border-[#E9E5DD]/70 dark:border-[#28392B]">
+                <div className="relative w-14 h-14 rounded-lg overflow-hidden border border-[#D4AF37]/50 flex-shrink-0">
+                  <Image src={displayPhotoUrl} alt="Tanlangan tort" fill className="object-cover" />
+                </div>
+                <div className="min-w-0 flex-1 text-[11px] space-y-0.5">
+                  <span className="font-bold text-xs text-[#1C261E] dark:text-[#F5F2EA] truncate block">
+                    {displayTitle}
+                  </span>
+                  <span className="text-[10px] text-[#8A6232] dark:text-[#E5C358] truncate block">
+                    {builderMode === 'ai' ? '🪄 AI bilan tanlangan' : `${selectedShape.name} · ${selectedFlavor.name}`}
+                  </span>
+                  <span className="text-[10px] text-[#596B5E] dark:text-[#A6B7AA] block">
+                    {isRu ? 'Цена согласуется с кондитером' : 'Narxi usta bilan kelishiladi'}
+                  </span>
+                </div>
+              </div>
+
               <div className="text-[11px] space-y-1 text-[#2B3B2F] dark:text-[#D5E2D7]">
-                <div className="flex justify-between items-center">
-                  <span className="text-[#6D8072] dark:text-[#8C9E90]">{isRu ? 'Форма' : 'Shakl'}:</span>
-                  <span className="font-semibold text-right">{selectedShape.name}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-[#6D8072] dark:text-[#8C9E90]">{isRu ? 'Начинка' : 'Ta‘m'}:</span>
-                  <span className="font-semibold text-right truncate max-w-[180px]">{selectedFlavor.name}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-[#6D8072] dark:text-[#8C9E90]">{isRu ? 'Декор' : 'Bezak'}:</span>
-                  <span className="font-semibold text-right truncate max-w-[180px]">{selectedDecor.name}</span>
-                </div>
+                {builderMode === 'ai' ? (
+                  <>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#6D8072] dark:text-[#8C9E90]">{isRu ? 'Режим' : 'Usul'}:</span>
+                      <span className="font-semibold text-right text-[#9C7514] dark:text-[#E5C358]">🪄 AI tezkor tanlov</span>
+                    </div>
+                    {flavorNote && (
+                      <div className="text-[10px] text-[#244B2B] dark:text-[#D4AF37] font-medium bg-[#D4AF37]/15 p-1.5 rounded-lg truncate">
+                        {flavorNote}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#6D8072] dark:text-[#8C9E90]">{isRu ? 'Форма' : 'Shakl'}:</span>
+                      <span className="font-semibold text-right">{selectedShape.name}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#6D8072] dark:text-[#8C9E90]">{isRu ? 'Начинка' : 'Ta‘m'}:</span>
+                      <span className="font-semibold text-right truncate max-w-[180px]">{selectedFlavor.name}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#6D8072] dark:text-[#8C9E90]">{isRu ? 'Декор' : 'Bezak'}:</span>
+                      <span className="font-semibold text-right truncate max-w-[180px]">{selectedDecor.name}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between items-center pt-1.5 border-t border-[#E9E5DD]/60 dark:border-[#28392B] font-bold text-[#9C7514] dark:text-[#E5C358]">
                   <span>{isRu ? 'Цена' : 'Narx'}:</span>
                   <span>{isRu ? 'Согласовывается с кондитером' : 'Usta bilan kelishiladi'}</span>
@@ -910,44 +1104,43 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
                 </span>
               </div>
 
-              {/* Foydalanuvchi namuna rasm yuklagan bo‘lsa, tepada alohida ko'rsatiladi */}
+              {/* Tanlangan namuna bo'lsa yuqori maqom xabarnomasi */}
               {referenceImageUrl && (
-                <div className="my-3 p-3 rounded-2xl bg-amber-500/20 border border-[#D4AF37]/60 flex items-center gap-3 shadow-md">
-                  <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-[#D4AF37] flex-shrink-0 shadow-md">
-                    <Image src={referenceImageUrl} alt="Mijoz namunasi" fill className="object-cover" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-xs font-bold text-amber-200 block truncate">
-                      📸 {isRu ? 'Ваш прикреплённый образец' : 'Siz biriktirgan namuna'}
-                    </span>
-                    <span className="text-[10px] text-[#DDE8DF] block">
-                      {isRu ? 'Мастер приготовит торт на основе этого фото' : 'Ustamiz ushbu namunaga asoslanib tayyorlaydi'}
+                <div className="my-2.5 px-3.5 py-2 rounded-xl bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-between gap-2 shadow-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Sparkles className="w-3.5 h-3.5 text-[#D4AF37] flex-shrink-0" />
+                    <span className="text-xs font-bold text-[#F5E6B3] truncate">
+                      {selectedAiCake ? `✓ «${selectedAiCake.name}» tanlandi` : (isRu ? '✓ Образец закреплён' : '✓ Namuna biriktirildi')}
                     </span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReferenceImageUrl(null);
+                      setSelectedAiCake(null);
+                      setFlavorNote('');
+                    }}
+                    className="text-[10px] px-2 py-0.5 rounded-md bg-black/40 hover:bg-black/60 text-white/80 hover:text-white transition-all cursor-pointer flex-shrink-0 flex items-center gap-1"
+                    title={isRu ? 'Сбросить выбор' : 'Tanlovni bekor qilish'}
+                  >
+                    <X className="w-3 h-3" />
+                    <span>{isRu ? 'Сбросить' : 'Bekor qilish'}</span>
+                  </button>
                 </div>
               )}
 
-              {/* Haqiqiy Mo‘jiza 777 tort fotosuratlari Karuseli */}
+              {/* Haqiqiy Mo‘jiza 777 tort fotosurati (Qotirilgan nafis vitrina) */}
               <div className="relative w-full h-64 sm:h-72 my-4 rounded-2xl overflow-hidden border border-white/20 shadow-xl group">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`${selectedShapeId}-${currentPhoto.id}`}
-                    initial={{ opacity: 0.3, scale: 1.04 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0.3 }}
-                    transition={{ duration: 0.4 }}
-                    className="absolute inset-0"
-                  >
-                    <Image
-                      src={currentPhoto.imageUrl}
-                      alt={isRu ? currentPhoto.titleRu : currentPhoto.titleUz}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 450px"
-                      className="object-cover"
-                      priority
-                    />
-                  </motion.div>
-                </AnimatePresence>
+                <div className="absolute inset-0">
+                  <Image
+                    src={displayPhotoUrl}
+                    alt={displayTitle}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 450px"
+                    className="object-cover"
+                    priority
+                  />
+                </div>
                 
                 {/* Qorong'i parda va tabrik lentasi */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
@@ -965,79 +1158,68 @@ export function CakeBuilderView({ locale }: CakeBuilderViewProps) {
                   </motion.div>
                 )}
 
-                {/* Karusel navigatsiya o'qlari (Chap va O'ng) */}
-                {activePhotos.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handlePrevPhoto}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-sm border border-white/30 transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-md"
-                      aria-label="Oldingi rasm"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleNextPhoto}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-sm border border-white/30 transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-md"
-                      aria-label="Keyingi rasm"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </>
-                )}
-
-                {/* Pastdagi rasm ma'lumotlari va slayder nuqtalari */}
+                {/* Pastdagi rasm ma'lumotlari */}
                 <div className="absolute bottom-2.5 left-3 right-3 z-10 flex items-end justify-between text-white">
                   <div className="min-w-0 pr-2">
                     <span className="text-xs font-extrabold block text-white drop-shadow-md truncate">
-                      {isRu ? currentPhoto.titleRu : currentPhoto.titleUz}
+                      {displayTitle}
                     </span>
-                    <span className="text-[10px] text-[#D4AF37] font-semibold block">
-                      {isRu ? currentPhoto.tagRu : currentPhoto.tagUz} · Mo‘jiza 777 asari
+                    <span className="text-[10px] text-[#D4AF37] font-semibold block truncate">
+                      {displayTag}
                     </span>
                   </div>
-
-                  {/* Slayd nuqtalari */}
-                  {activePhotos.length > 1 && (
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      {activePhotos.map((_, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); setActivePhotoIndex(idx); }}
-                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                            activePhotoIndex === idx ? 'w-5 bg-[#D4AF37]' : 'w-1.5 bg-white/40'
-                          }`}
-                          aria-label={`Rasm ${idx + 1}`}
-                        />
-                      ))}
-                    </div>
-                  )}
                 </div>
               </div>
 
               {/* Tanlovlar xulosasi */}
-              <div className="space-y-2.5 text-xs border-t border-white/10 pt-4">
-                <div className="flex items-center justify-between text-[#DDE8DF]">
-                  <span>{isRu ? 'Форма:' : 'Tort shakli:'}</span>
-                  <span className="font-bold text-white">{selectedShape.name}</span>
-                </div>
-                <div className="flex items-center justify-between text-[#DDE8DF]">
-                  <span>{isRu ? 'Начинка внутри:' : 'Ichki ta‘mi:'}</span>
-                  <span className="font-bold text-[#F5E6B3]">{selectedFlavor.name}</span>
-                </div>
-                <div className="flex items-center justify-between text-[#DDE8DF]">
-                  <span>{isRu ? 'Стиль декора:' : 'Ustki bezagi:'}</span>
-                  <span className="font-bold text-[#F5E6B3]">{selectedDecor.name}</span>
-                </div>
-                {referenceImageUrl && (
+              {builderMode === 'ai' ? (
+                <div className="space-y-2.5 text-xs border-t border-white/10 pt-4">
                   <div className="flex items-center justify-between text-[#DDE8DF]">
-                    <span>{isRu ? 'Образец дизайна:' : 'Namuna rasm:'}</span>
-                    <span className="font-bold text-emerald-300">Biriktirilgan ✓</span>
+                    <span>{isRu ? 'Режим заказа:' : 'Buyurtma usuli:'}</span>
+                    <span className="font-bold text-[#D4AF37] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {isRu ? 'Быстрый с AI' : 'AI bilan tezkor'}
+                    </span>
                   </div>
-                )}
-              </div>
+                  {flavorNote && (
+                    <div className="p-2.5 rounded-xl bg-white/10 border border-[#D4AF37]/30 text-[#F5E6B3] text-[11px] leading-relaxed">
+                      {flavorNote}
+                    </div>
+                  )}
+                  {referenceImageUrl && (
+                    <div className="flex items-center justify-between text-[#DDE8DF]">
+                      <span>{isRu ? 'Образец дизайна:' : 'Namuna rasm:'}</span>
+                      <span className="font-bold text-emerald-300">Biriktirilgan ✓</span>
+                    </div>
+                  )}
+                  <p className="text-[10px] text-[#DDE8DF]/75 leading-normal pt-1 italic">
+                    {isRu
+                      ? 'Все детали, форма и оформление согласуются с кондитером по вашему описанию'
+                      : 'Barcha detallar, shakl va bezaklar sizning tavsifingizga asosan usta bilan kelishiladi'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5 text-xs border-t border-white/10 pt-4">
+                  <div className="flex items-center justify-between text-[#DDE8DF]">
+                    <span>{isRu ? 'Форма:' : 'Tort shakli:'}</span>
+                    <span className="font-bold text-white">{selectedShape.name}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#DDE8DF]">
+                    <span>{isRu ? 'Начинка внутри:' : 'Ichki ta‘mi:'}</span>
+                    <span className="font-bold text-[#F5E6B3]">{selectedFlavor.name}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#DDE8DF]">
+                    <span>{isRu ? 'Стиль декора:' : 'Ustki bezagi:'}</span>
+                    <span className="font-bold text-[#F5E6B3]">{selectedDecor.name}</span>
+                  </div>
+                  {referenceImageUrl && (
+                    <div className="flex items-center justify-between text-[#DDE8DF]">
+                      <span>{isRu ? 'Образец дизайна:' : 'Namuna rasm:'}</span>
+                      <span className="font-bold text-emerald-300">Biriktirilgan ✓</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Narx qatori: PUL ARALASHTIRILMAYDI! */}
               <div className="mt-5 pt-4 border-t border-white/15 flex items-center justify-between">
