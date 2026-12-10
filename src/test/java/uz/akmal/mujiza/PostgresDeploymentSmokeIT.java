@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import uz.akmal.mujiza.common.PhoneLockService;
 
 /** Runs explicitly in CI against PostgreSQL to verify production Flyway and advisory-lock SQL. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("prod")
 class PostgresDeploymentSmokeIT {
 
